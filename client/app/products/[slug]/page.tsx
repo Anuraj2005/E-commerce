@@ -63,7 +63,7 @@ export default function ProductDetailPage() {
   // Accordions
   const [openAccordion, setOpenAccordion] = useState<string>('inclusions');
 
-  // Prefer live Socket.io updated version from catalog store if present
+  // Prefer live Pusher updated version from catalog store if present
   const liveMatch = useMemo(
     () => catalogProducts.find((p) => p.slug === slug),
     [catalogProducts, slug]

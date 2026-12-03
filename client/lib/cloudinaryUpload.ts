@@ -47,13 +47,13 @@ export async function uploadToCloudinary(
   file: File,
   folder = 'artistic_fusion/products'
 ): Promise<CloudinaryUploadResponse> {
-  // 1. Fetch cryptographic signature from Express API on Render
+  // 1. Fetch cryptographic signature from Next.js API Route
   const sigData = await apiRequest<SignatureResponse>('/media/upload-signature', {
     method: 'POST',
     body: JSON.stringify({ folder }),
   });
 
-  // Graceful local preview mode if Cloudinary keys have not been pasted into server/.env yet
+  // Graceful local preview mode if Cloudinary keys have not been pasted into client/.env.local yet
   if (sigData.mode === 'dev-preview') {
     const dataUrl = await fileToCompressedDataUrl(file);
     return {

@@ -21,7 +21,7 @@ import {
 } from 'recharts';
 import { AdminStats } from '@/types';
 import { apiRequest } from '@/lib/api';
-import { getSocket } from '@/lib/socket';
+import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
 import { formatINR } from '@/lib/format';
 
 export default function AdminDashboardPage() {
@@ -42,17 +42,16 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     loadStats();
 
-    const socket = getSocket();
     const refresh = () => loadStats();
 
-    socket.on('order:created', refresh);
-    socket.on('order:updated', refresh);
-    socket.on('product:updated', refresh);
+    const unsubCreated = subscribeToRealtimeEvent('order:created', refresh);
+    const unsubUpdated = subscribeToRealtimeEvent('order:updated', refresh);
+    const unsubProduct = subscribeToRealtimeEvent('product:updated', refresh);
 
     return () => {
-      socket.off('order:created', refresh);
-      socket.off('order:updated', refresh);
-      socket.off('product:updated', refresh);
+      unsubCreated();
+      unsubUpdated();
+      unsubProduct();
     };
   }, [loadStats]);
 
@@ -86,7 +85,7 @@ export default function AdminDashboardPage() {
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
-            Socket.io Live Sync Active
+            Pusher Live Sync Active
           </span>
           <button
             type="button"

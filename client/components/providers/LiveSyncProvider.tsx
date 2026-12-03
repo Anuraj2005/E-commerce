@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { getSocket } from '@/lib/socket';
+import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useCartStore } from '@/store/useCartStore';
 import { useCatalogStore } from '@/store/useCatalogStore';
@@ -17,21 +17,24 @@ export default function LiveSyncProvider({ children }: { children: React.ReactNo
     fetchMe();
     loadInitialCatalog();
 
-    const socket = getSocket();
-
     const handleProductUpdated = (payload: {
-      action: 'CREATE' | 'UPDATE' | 'DELETE';
-      product: Product;
+      action?: 'CREATE' | 'UPDATE' | 'DELETE';
+      product?: Product;
+      refresh?: boolean;
     }) => {
-      if (!payload?.product) return;
+      if (payload?.refresh) {
+        loadInitialCatalog();
+        return;
+      }
+      if (!payload?.product || !payload.action) return;
       applyLiveProductEvent(payload.action, payload.product);
       syncProductStock(payload.product);
     };
 
-    socket.on('product:updated', handleProductUpdated);
+    const unsubscribe = subscribeToRealtimeEvent('product:updated', handleProductUpdated);
 
     return () => {
-      socket.off('product:updated', handleProductUpdated);
+      unsubscribe();
     };
   }, [fetchMe, loadInitialCatalog, applyLiveProductEvent, syncProductStock]);
 

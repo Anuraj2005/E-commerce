@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { ArrowRight, Sparkles, Image as ImageIcon, Truck, CheckCircle2, Calendar } from 'lucide-react';
 import { FulfillmentStatus, Order } from '@/types';
 import { apiRequest } from '@/lib/api';
-import { getSocket } from '@/lib/socket';
+import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
 import { formatINR } from '@/lib/format';
 
 const COLUMNS: { status: FulfillmentStatus; title: string; badgeClass: string }[] = [
@@ -60,28 +60,35 @@ export default function AdminOrdersKanbanPage() {
 
   useEffect(() => {
     fetchOrders();
-    const socket = getSocket();
 
-    const onCreated = (payload: { order: Order }) => {
+    const onCreated = (payload: { order?: Order; refresh?: boolean }) => {
+      if (payload?.refresh) {
+        fetchOrders();
+        return;
+      }
       if (!payload?.order) return;
       setOrders((prev) =>
-        prev.some((o) => o._id === payload.order._id) ? prev : [payload.order, ...prev]
+        prev.some((o) => o._id === payload.order!._id) ? prev : [payload.order!, ...prev]
       );
     };
 
-    const onUpdated = (payload: { order: Order }) => {
+    const onUpdated = (payload: { order?: Order; refresh?: boolean }) => {
+      if (payload?.refresh) {
+        fetchOrders();
+        return;
+      }
       if (!payload?.order) return;
       setOrders((prev) =>
-        prev.map((o) => (o._id === payload.order._id ? payload.order : o))
+        prev.map((o) => (o._id === payload.order!._id ? payload.order! : o))
       );
     };
 
-    socket.on('order:created', onCreated);
-    socket.on('order:updated', onUpdated);
+    const unsubCreated = subscribeToRealtimeEvent('order:created', onCreated);
+    const unsubUpdated = subscribeToRealtimeEvent('order:updated', onUpdated);
 
     return () => {
-      socket.off('order:created', onCreated);
-      socket.off('order:updated', onUpdated);
+      unsubCreated();
+      unsubUpdated();
     };
   }, [fetchOrders]);
 

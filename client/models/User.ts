@@ -1,0 +1,89 @@
+import mongoose, { Document, Model, Schema } from 'mongoose';
+import bcrypt from 'bcryptjs';
+import jwt, { SignOptions } from 'jsonwebtoken';
+
+export interface IUser extends Document {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: 'customer' | 'staff' | 'admin';
+  savedAddress: {
+    addressLine: string;
+    city: string;
+    state: string;
+    pincode: string;
+  };
+  matchPassword(enteredPassword: string): Promise<boolean>;
+  getSignedJwtToken(): string;
+}
+
+const userSchema = new Schema<IUser>(
+  {
+    name: {
+      type: String,
+      required: [true, 'Please provide your full name'],
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: [true, 'Please provide an email address'],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true,
+    },
+    phone: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    password: {
+      type: String,
+      required: [true, 'Please provide a password'],
+      minlength: [6, 'Password must be at least 6 characters'],
+      select: false,
+    },
+    role: {
+      type: String,
+      enum: ['customer', 'staff', 'admin'],
+      default: 'customer',
+      index: true,
+    },
+    savedAddress: {
+      addressLine: { type: String, default: '' },
+      city: { type: String, default: '' },
+      state: { type: String, default: '' },
+      pincode: { type: String, default: '' },
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+userSchema.pre('save', async function (next) {
+  if (!this.isModified('password')) {
+    return next();
+  }
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+  next();
+});
+
+userSchema.methods.matchPassword = async function (enteredPassword: string): Promise<boolean> {
+  return bcrypt.compare(enteredPassword, this.password);
+};
+
+userSchema.methods.getSignedJwtToken = function (): string {
+  const secret = process.env.JWT_SECRET || 'artistic_fusion_fallback_secret';
+  const expiresIn = (process.env.JWT_EXPIRES_IN || '7d') as SignOptions['expiresIn'];
+  return jwt.sign(
+    { id: this._id, role: this.role, email: this.email },
+    secret,
+    { expiresIn }
+  );
+};
+
+const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>('User', userSchema);
+export default User;

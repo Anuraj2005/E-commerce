@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { Order, FulfillmentStatus } from '@/types';
 import { apiRequest } from '@/lib/api';
-import { getSocket } from '@/lib/socket';
+import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
 import { formatINR } from '@/lib/format';
 
 const STEPS: { status: FulfillmentStatus; label: string; icon: React.ElementType }[] = [
@@ -48,8 +48,15 @@ export default function OrderSuccessPage() {
         setLoading(false);
       });
 
-    const socket = getSocket();
-    const handleOrderUpdated = (payload: { order: Order }) => {
+    const handleOrderUpdated = (payload: { order?: Order; refresh?: boolean }) => {
+      if (payload?.refresh) {
+        apiRequest<{ order: Order }>(`/orders/${orderId}`)
+          .then((res) => {
+            if (active) setOrder(res.order);
+          })
+          .catch(() => null);
+        return;
+      }
       if (
         payload?.order &&
         (payload.order.orderNumber === orderId.toUpperCase() || payload.order._id === orderId)
@@ -57,11 +64,11 @@ export default function OrderSuccessPage() {
         setOrder(payload.order);
       }
     };
-    socket.on('order:updated', handleOrderUpdated);
+    const unsubscribe = subscribeToRealtimeEvent('order:updated', handleOrderUpdated);
 
     return () => {
       active = false;
-      socket.off('order:updated', handleOrderUpdated);
+      unsubscribe();
     };
   }, [orderId]);
 

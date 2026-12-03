@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { Product, ProductBadge } from '@/types';
 import { apiRequest } from '@/lib/api';
-import { getSocket } from '@/lib/socket';
+import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
 import { formatINR, getRibbonSwatch } from '@/lib/format';
 
 const ALL_BADGES: ProductBadge[] = ['NEW', 'BESTSELLER', 'LIMITED'];
@@ -58,20 +58,23 @@ export default function AdminProductsPage() {
 
   useEffect(() => {
     fetchCatalog();
-    const socket = getSocket();
-    const onProductUpdated = (payload: { product: Product }) => {
+    const onProductUpdated = (payload: { product?: Product; refresh?: boolean }) => {
+      if (payload?.refresh) {
+        fetchCatalog();
+        return;
+      }
       if (!payload?.product) return;
       setProducts((prev) => {
-        const idx = prev.findIndex((p) => p._id === payload.product._id);
-        if (idx === -1) return [payload.product, ...prev];
+        const idx = prev.findIndex((p) => p._id === payload.product!._id);
+        if (idx === -1) return [payload.product!, ...prev];
         const next = [...prev];
-        next[idx] = payload.product;
+        next[idx] = payload.product!;
         return next;
       });
     };
-    socket.on('product:updated', onProductUpdated);
+    const unsubscribe = subscribeToRealtimeEvent('product:updated', onProductUpdated);
     return () => {
-      socket.off('product:updated', onProductUpdated);
+      unsubscribe();
     };
   }, [fetchCatalog]);
 
@@ -365,7 +368,7 @@ export default function AdminProductsPage() {
             Product Catalog Manager ({products.length})
           </h1>
           <p className="text-xs text-brand-muted mt-1">
-            Adjusting stock, price, or satin ribbon colors below broadcasts via Socket.io to all
+            Adjusting stock, price, or satin ribbon colors below broadcasts via Pusher Channels to all
             open storefront visitors immediately.
           </p>
         </div>

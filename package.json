@@ -2,24 +2,18 @@
   "name": "artistic-fusion-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Artistic Fusion E-Commerce Platform — Next.js 14 Storefront & Admin + Express/MongoDB/Cloudinary/Socket.io API",
+  "description": "Artistic Fusion E-Commerce Platform — Unified Next.js 14 Storefront, Admin Studio, API Routes, MongoDB Atlas, Cloudinary & Pusher",
   "workspaces": [
-    "client",
-    "server"
+    "client"
   ],
   "scripts": {
-    "dev": "concurrently -n \"API,WEB\" -c \"yellow,magenta\" \"npm run dev --workspace=server\" \"npm run dev --workspace=client\"",
-    "dev:server": "npm run dev --workspace=server",
-    "dev:client": "npm run dev --workspace=client",
+    "dev": "npm run dev --workspace=client",
     "build": "npm run build --workspace=client",
-    "start:server": "npm run start --workspace=server",
-    "start:client": "npm run start --workspace=client",
-    "seed": "npm run seed --workspace=server",
-    "seed:destroy": "npm run seed:destroy --workspace=server",
-    "lint": "npm run lint --workspace=client"
-  },
-  "devDependencies": {
-    "concurrently": "^9.1.0"
+    "start": "npm run start --workspace=client",
+    "lint": "npm run lint --workspace=client",
+    "typecheck": "npm run typecheck --workspace=client",
+    "seed": "npm run seed --workspace=client",
+    "seed:destroy": "npm run seed:destroy --workspace=client"
   },
   "engines": {
     "node": ">=20.0.0"
