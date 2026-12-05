@@ -1,11 +1,13 @@
 import mongoose from 'mongoose';
 import dns from 'dns';
 
-// Windows DNS SRV fallback for mongodb+srv:// connections
-try {
-  dns.setServers(['8.8.8.8', '1.1.1.1']);
-} catch {
-  // Ignore in restricted runtimes where custom DNS cannot be set
+// Windows local dev DNS SRV fallback for mongodb+srv:// connections
+if (process.platform === 'win32') {
+  try {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+  } catch {
+    // Ignore in restricted runtimes where custom DNS cannot be set
+  }
 }
 
 interface MongooseCache {
@@ -43,9 +45,11 @@ export function hasValidMongoUri(uri?: string): boolean {
 
 export async function connectDB(): Promise<boolean> {
   const uri = process.env.MONGODB_URI;
+  const isHostedProduction =
+    process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 
   if (!hasValidMongoUri(uri)) {
-    if (process.env.NODE_ENV === 'production') {
+    if (isHostedProduction) {
       throw new Error(
         'MONGODB_URI is missing or still contains placeholder values in production environment.'
       );
@@ -63,6 +67,12 @@ export async function connectDB(): Promise<boolean> {
     return true;
   }
 
+  // Reset stale promise/connection if socket disconnected while lambda was warm
+  if (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3) {
+    cached.promise = null;
+    cached.conn = null;
+  }
+
   try {
     if (!cached.promise) {
       cached.promise = mongoose.connect(uri as string, {
@@ -76,7 +86,7 @@ export async function connectDB(): Promise<boolean> {
     cached.promise = null;
     cached.conn = null;
     const message = err instanceof Error ? err.message : String(err);
-    if (process.env.NODE_ENV === 'production') {
+    if (isHostedProduction) {
       console.error('Fatal MongoDB Connection Error:', message);
       throw err;
     }

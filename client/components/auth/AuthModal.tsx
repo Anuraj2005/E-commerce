@@ -34,20 +34,6 @@ export default function AuthModal() {
     }
   };
 
-  const fillDemoAdmin = () => {
-    setTab('login');
-    setEmail('admin@artisticfusion.com');
-    setPassword('Admin@12345');
-    setError(null);
-  };
-
-  const fillDemoCustomer = () => {
-    setTab('login');
-    setEmail('customer@artisticfusion.com');
-    setPassword('Customer@123');
-    setError(null);
-  };
-
   return (
     <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white w-full max-w-md rounded-sm shadow-2xl border border-brand-border overflow-hidden">
@@ -184,27 +170,6 @@ export default function AuthModal() {
                 : 'Create Account'}
             </span>
           </button>
-
-          {/* Quick Demo Credentials Fill for Instant Evaluation */}
-          <div className="pt-3 border-t border-brand-border flex items-center justify-between text-[11px] text-brand-muted">
-            <span>Quick Test Fill:</span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={fillDemoCustomer}
-                className="px-2 py-1 bg-brand-blush hover:bg-brand-petal text-brand-charcoal rounded-xs transition-colors"
-              >
-                Demo Customer
-              </button>
-              <button
-                type="button"
-                onClick={fillDemoAdmin}
-                className="px-2 py-1 bg-brand-gold-light hover:bg-brand-gold hover:text-white text-brand-charcoal rounded-xs transition-colors"
-              >
-                Default Admin
-              </button>
-            </div>
-          </div>
         </form>
       </div>
     </div>

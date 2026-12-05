@@ -32,8 +32,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const logout = useAuthStore((s) => s.logout);
   const isLoading = useAuthStore((s) => s.isLoading);
 
-  const [email, setEmail] = useState('admin@artisticfusion.com');
-  const [password, setPassword] = useState('Admin@12345');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -104,6 +104,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter administrator email"
                 className="w-full text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
               />
             </div>
@@ -117,6 +118,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter administrator password"
                 className="w-full text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
               />
             </div>
@@ -130,8 +132,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <span>{isLoading ? 'Signing In...' : 'Enter Admin Studio'}</span>
             </button>
 
-            <div className="pt-3 border-t border-brand-border flex items-center justify-between text-[11px] text-brand-muted">
-              <span>Default Test Admin pre-filled</span>
+            <div className="pt-3 border-t border-brand-border flex items-center justify-end text-[11px] text-brand-muted">
               <Link href="/" className="text-brand-charcoal underline">
                 ← Back to Storefront
               </Link>

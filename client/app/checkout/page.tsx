@@ -429,18 +429,6 @@ export default function CheckoutPage() {
                         ? 'Register & Unlock Delivery Step'
                         : 'Sign In & Continue'}
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthTab('login');
-                        setAuthEmail('customer@artisticfusion.com');
-                        setAuthPassword('Customer@123');
-                      }}
-                      className="text-[11px] text-brand-muted underline hover:text-brand-charcoal"
-                    >
-                      Use Demo Customer Account
-                    </button>
                   </div>
                 </form>
               </div>

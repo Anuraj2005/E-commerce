@@ -102,7 +102,7 @@ REVALIDATION_SECRET=artistic_fusion_isr_secret_token
 ```
 
 ### Step 3: Seed Your MongoDB Atlas Database
-Populate the default Administrator account, Demo Customer, 7 Story Highlight Categories, 12 Handcrafted Products (with dual hover-flip imagery), 6 Shoppable Instagram Posts, and sample Kanban orders:
+Populate the 7 Story Highlight Categories, 12 Handcrafted Products (with dual hover-flip imagery), and 6 Shoppable Instagram Posts (optionally set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `client/.env.local` if you also want the seeder to create an administrator account):
 ```bash
 npm run seed
 ```
@@ -115,12 +115,6 @@ npm run dev
 - **Storefront**: http://localhost:3000
 - **Admin Craft Studio**: http://localhost:3000/admin
 - **Next.js API & Health Check**: http://localhost:3000/api/v1/health
-
-### Default Test Accounts
-| Role | Email | Password | Portal |
-|---|---|---|---|
-| **Administrator** | `admin@artisticfusion.com` | `Admin@12345` | `http://localhost:3000/admin` |
-| **Demo Customer** | `customer@artisticfusion.com` | `Customer@123` | Storefront & `/checkout` |
 
 ---
 
@@ -236,6 +230,6 @@ The checkout and `Order` schema natively include `RAZORPAY` fields (`razorpayOrd
 ## 5. Post-Deployment Verification Checklist
 - [ ] **Storefront Parity**: Open `/` on desktop and mobile; verify Announcement Bar rotation, 7 Story Highlights, 4:5 hover-flip Product Cards, and Mobile Bottom Navigation.
 - [ ] **Serverless API Health**: Visit `/api/v1/health` on your Vercel URL and confirm `database: "mongodb-atlas"`, `cloudinary: "configured"`, and `realtime: "pusher"`.
-- [ ] **Direct Cloudinary Upload**: Log into `/admin/products/new` (`admin@artisticfusion.com`), upload two product photos, and confirm in browser DevTools Network tab that image binaries post directly to `https://api.cloudinary.com/v1_1/<cloud_name>/image/upload`.
+- [ ] **Direct Cloudinary Upload**: Log into `/admin/products/new` with your administrator account, upload two product photos, and confirm in browser DevTools Network tab that image binaries post directly to `https://api.cloudinary.com/v1_1/<cloud_name>/image/upload`.
 - [ ] **Real-Time Pusher Stock Sync**: Open a product page in one browser window and `/admin/products` in another; click `+` or `-` on stock in Admin and confirm the storefront updates immediately via Pusher Channels (visible in Pusher Debug Console) without page refresh.
 - [ ] **End-to-End COD Order & Kanban**: Add a customized hamper to your bag, proceed to `/checkout`, place a Cash on Delivery order, and advance the order from `RECEIVED` → `HANDCRAFTING` → `SHIPPED` in `/admin/orders` while watching the customer Order Confirmation tracker update live.
