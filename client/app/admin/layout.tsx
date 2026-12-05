@@ -18,6 +18,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Live Metrics', icon: LayoutDashboard },
@@ -145,6 +146,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Lock className="w-3.5 h-3.5" />
               <span>{isLoading ? 'Signing In...' : 'Enter Admin Studio'}</span>
             </button>
+
+            <GoogleSignInButton
+              text="signin_with"
+              onSuccess={(loggedUser) => {
+                if (!['admin', 'staff'].includes(loggedUser.role)) {
+                  setError(
+                    'Signed in Google account does not have Admin or Staff permissions. Please sign in with an administrator account.'
+                  );
+                } else {
+                  setError(null);
+                }
+              }}
+              onError={(msg) => setError(msg)}
+            />
 
             <div className="pt-3 border-t border-brand-border flex items-center justify-end text-[11px] text-brand-muted">
               <Link href="/" className="text-brand-charcoal underline">

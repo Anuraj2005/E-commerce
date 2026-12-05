@@ -17,6 +17,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
 import {
   useCartStore,
   FREE_SHIPPING_MILESTONE,
@@ -447,6 +448,13 @@ export default function CheckoutPage() {
                         ? 'Register & Unlock Delivery Step'
                         : 'Sign In & Continue'}
                     </button>
+                  </div>
+
+                  <div className="max-w-sm">
+                    <GoogleSignInButton
+                      text="continue_with"
+                      onError={(msg) => setAuthError(msg)}
+                    />
                   </div>
                 </form>
               </div>

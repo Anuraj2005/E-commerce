@@ -200,6 +200,8 @@ The production architecture deploys the entire **Next.js Storefront, Admin Studi
    | `PUSHER_CLUSTER` | `ap2` |
    | `NEXT_PUBLIC_PUSHER_KEY` | `<your_pusher_key>` |
    | `NEXT_PUBLIC_PUSHER_CLUSTER` | `ap2` |
+   | `GOOGLE_CLIENT_ID` | `<your_google_oauth_client_id>.apps.googleusercontent.com` *(Optional: enables Sign in with Google)* |
+   | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | `<your_google_oauth_client_id>.apps.googleusercontent.com` *(Same Client ID)* |
    | `NEXT_PUBLIC_API_URL` | `/api/v1` |
    | `REVALIDATION_SECRET` | *(Optional shared secret token for `/api/revalidate`)* |
 
@@ -213,9 +215,22 @@ The production architecture deploys the entire **Next.js Storefront, Admin Studi
      "service": "artistic-fusion-nextjs-api",
      "database": "mongodb-atlas",
      "cloudinary": "configured",
-     "realtime": "pusher"
+     "realtime": "pusher",
+     "googleAuth": "configured"
    }
    ```
+
+---
+
+### Step 5b: Enable Free Sign in with Google (Optional)
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create/select a project.
+2. Go to **Google Auth Platform → Branding / Audience** (OAuth Consent Screen), choose **External**, enter your app name (`Artistic Fusion`) and support email, and save.
+3. Go to **Clients → Create Client → Web application**:
+   - Under **Authorized JavaScript origins**, add:
+     - `https://<your-vercel-domain>` (e.g., `https://e-commerce-n-bf4e.vercel.app`)
+     - `http://localhost:3000`
+   - Click **Create** and copy the **Client ID** (`xxxx.apps.googleusercontent.com`).
+4. Add both `GOOGLE_CLIENT_ID` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` with that Client ID in **Vercel → Settings → Environment Variables** and redeploy. The **Continue with Google** button automatically appears alongside Email/Password login in the Sign-In modal, Checkout Step 1, and `/admin`.
 
 ---
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { X, Sparkles, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
+import GoogleSignInButton from './GoogleSignInButton';
 
 export default function AuthModal() {
   const isOpen = useAuthStore((s) => s.isAuthModalOpen);
@@ -182,6 +183,11 @@ export default function AuthModal() {
                 : 'Create Account'}
             </span>
           </button>
+
+          <GoogleSignInButton
+            text={tab === 'register' ? 'signup_with' : 'continue_with'}
+            onError={(msg) => setError(msg)}
+          />
         </form>
       </div>
     </div>

@@ -36,6 +36,17 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      if (!user.password) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              'This account uses Sign in with Google. Please click "Continue with Google" to sign in.',
+          },
+          { status: 400 }
+        );
+      }
+
       const isMatch = await user.matchPassword(String(password));
       if (!isMatch) {
         return NextResponse.json(

@@ -6,7 +6,9 @@ export interface IUser extends Document {
   name: string;
   email: string;
   phone: string;
-  password: string;
+  password?: string;
+  googleId?: string;
+  authProvider: 'local' | 'google';
   role: 'customer' | 'staff' | 'admin';
   savedAddress: {
     addressLine: string;
@@ -40,9 +42,24 @@ const userSchema = new Schema<IUser>(
     },
     password: {
       type: String,
-      required: [true, 'Please provide a password'],
+      required: [
+        function (this: IUser) {
+          return !this.googleId;
+        },
+        'Please provide a password',
+      ],
       minlength: [6, 'Password must be at least 6 characters'],
       select: false,
+    },
+    googleId: {
+      type: String,
+      sparse: true,
+      index: true,
+    },
+    authProvider: {
+      type: String,
+      enum: ['local', 'google'],
+      default: 'local',
     },
     role: {
       type: String,
@@ -63,7 +80,7 @@ const userSchema = new Schema<IUser>(
 );
 
 userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) {
+  if (!this.isModified('password') || !this.password) {
     return next();
   }
   const salt = await bcrypt.genSalt(10);
@@ -72,6 +89,7 @@ userSchema.pre('save', async function (next) {
 });
 
 userSchema.methods.matchPassword = async function (enteredPassword: string): Promise<boolean> {
+  if (!this.password) return false;
   return bcrypt.compare(enteredPassword, this.password);
 };
 

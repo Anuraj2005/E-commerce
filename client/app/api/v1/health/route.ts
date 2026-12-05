@@ -13,6 +13,16 @@ export async function GET() {
     // Allow health endpoint to report status even if DB connection fails
   }
 
+  const googleClientId = (
+    process.env.GOOGLE_CLIENT_ID ||
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+    ''
+  ).trim();
+  const isGoogleConfigured =
+    Boolean(googleClientId) &&
+    googleClientId !== 'your_google_client_id' &&
+    googleClientId !== '<your_google_client_id>';
+
   return NextResponse.json(
     {
       success: true,
@@ -21,6 +31,7 @@ export async function GET() {
       database: isDbConnected() ? 'mongodb-atlas' : 'dev-memory-store',
       cloudinary: isCloudinaryConfigured() ? 'configured' : 'dev-preview',
       realtime: isPusherConfigured() ? 'pusher' : 'pusher-unconfigured',
+      googleAuth: isGoogleConfigured ? 'configured' : 'unconfigured',
       timestamp: new Date().toISOString(),
     },
     { status: 200 }

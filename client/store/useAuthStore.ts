@@ -17,6 +17,7 @@ interface AuthState {
   isAuthModalOpen: boolean;
   fetchMe: () => Promise<void>;
   login: (email: string, password: string) => Promise<User>;
+  loginWithGoogle: (credential: string) => Promise<User>;
   register: (payload: {
     name: string;
     email: string;
@@ -60,6 +61,22 @@ export const useAuthStore = create<AuthState>((set) => ({
       const data = await apiRequest<AuthResponse>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
+      });
+      setStoredToken(data.token);
+      set({ user: data.user, isLoading: false, isAuthModalOpen: false, initialized: true });
+      return data.user;
+    } catch (err) {
+      set({ isLoading: false });
+      throw err;
+    }
+  },
+
+  loginWithGoogle: async (credential) => {
+    set({ isLoading: true });
+    try {
+      const data = await apiRequest<AuthResponse>('/auth/google', {
+        method: 'POST',
+        body: JSON.stringify({ credential }),
       });
       setStoredToken(data.token);
       set({ user: data.user, isLoading: false, isAuthModalOpen: false, initialized: true });
