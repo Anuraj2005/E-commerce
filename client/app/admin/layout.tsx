@@ -14,6 +14,8 @@ import {
   Lock,
   Menu,
   X,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 
@@ -34,6 +36,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -113,14 +116,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-brand-charcoal mb-1">
                 Password
               </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter administrator password"
-                className="w-full text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter administrator password"
+                  className="w-full pr-10 text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-brand-muted hover:text-brand-charcoal transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button

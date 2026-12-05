@@ -13,6 +13,8 @@ import {
   Calendar,
   Clock,
   Sparkles,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import {
@@ -74,6 +76,7 @@ export default function CheckoutPage() {
   const [authEmail, setAuthEmail] = useState('');
   const [authPhone, setAuthPhone] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   // Step 2 Shipping & Customer state
@@ -407,15 +410,30 @@ export default function CheckoutPage() {
                     placeholder="Email Address *"
                     className="w-full text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
                   />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    placeholder="Password (min 6 chars) *"
-                    className="w-full text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showAuthPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      placeholder="Password (min 6 chars) *"
+                      className="w-full pr-10 text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAuthPassword((prev) => !prev)}
+                      aria-label={showAuthPassword ? 'Hide password' : 'Show password'}
+                      title={showAuthPassword ? 'Hide password' : 'Show password'}
+                      className="absolute inset-y-0 right-0 px-3 flex items-center text-brand-muted hover:text-brand-charcoal transition-colors"
+                    >
+                      {showAuthPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-3">
                     <button
