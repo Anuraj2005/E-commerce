@@ -3,7 +3,7 @@ import { Sparkles, ShieldCheck, Truck, Gift, HeartHandshake } from 'lucide-react
 
 export default function Footer() {
   return (
-    <footer className="bg-brand-canvas border-t border-brand-border pb-20 md:pb-0">
+    <footer className="bg-brand-canvas border-t border-brand-border pb-24 md:pb-0">
       {/* Craftsmanship Assurance Strip */}
       <div className="border-b border-brand-border bg-brand-surface">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">

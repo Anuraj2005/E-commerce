@@ -74,6 +74,13 @@ export default function ProductDetailPage() {
     let active = true;
     setLoading(true);
     setNotFound(false);
+    setUploadedPhotos([]);
+    setUploadError(null);
+    setCustomTagText('');
+    setTagMode('preset');
+    setQuantity(1);
+    setPincodeResult(null);
+    setMediaTab('photos');
 
     apiRequest<{ product: Product; relatedProducts: Product[] }>(`/products/${slug}`)
       .then((data) => {
@@ -232,12 +239,12 @@ export default function ProductDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Left Column: Multi-Angle Gallery + Vertical Strip + Video/Reel Tab */}
           <div className="lg:col-span-7">
-            <div className="flex items-center justify-between mb-3">
-              <div className="inline-flex border border-brand-border bg-white p-0.5 text-[11px] font-semibold uppercase tracking-widest">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="inline-flex border border-brand-border bg-white p-0.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider sm:tracking-widest">
                 <button
                   type="button"
                   onClick={() => setMediaTab('photos')}
-                  className={`px-3.5 py-1.5 transition-colors ${
+                  className={`px-2.5 sm:px-3.5 py-1.5 transition-colors whitespace-nowrap ${
                     mediaTab === 'photos'
                       ? 'bg-brand-charcoal text-white'
                       : 'text-brand-muted hover:text-brand-charcoal'
@@ -248,21 +255,22 @@ export default function ProductDetailPage() {
                 <button
                   type="button"
                   onClick={() => setMediaTab('reel')}
-                  className={`px-3.5 py-1.5 flex items-center gap-1.5 transition-colors ${
+                  className={`px-2.5 sm:px-3.5 py-1.5 flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                     mediaTab === 'reel'
                       ? 'bg-brand-crimson text-white'
                       : 'text-brand-muted hover:text-brand-charcoal'
                   }`}
                 >
-                  <Play className="w-3 h-3 fill-current" />
-                  <span>Craft Unboxing Look</span>
+                  <Play className="w-3 h-3 fill-current shrink-0" />
+                  <span className="min-[390px]:hidden">Craft Look</span>
+                  <span className="hidden min-[390px]:inline">Craft Unboxing Look</span>
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={() => toggleWishlist(product._id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-brand-border text-xs font-medium text-brand-charcoal hover:border-brand-crimson"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-white border border-brand-border text-xs font-medium text-brand-charcoal hover:border-brand-crimson shrink-0"
               >
                 <Heart
                   className={`w-4 h-4 ${
@@ -347,7 +355,7 @@ export default function ProductDetailPage() {
 
           {/* Right Column: Sticky Information & Craft Customizer */}
           <div className="lg:col-span-5">
-            <div className="bg-white border border-brand-border p-6 md:p-7 space-y-6 lg:sticky lg:top-28">
+            <div className="bg-white border border-brand-border p-4 sm:p-6 md:p-7 space-y-6 lg:sticky lg:top-28">
               {/* Header, Ratings & Clean Price */}
               <div className="space-y-2.5 border-b border-brand-border pb-5">
                 <div className="flex items-center justify-between text-xs">
@@ -571,24 +579,24 @@ export default function ProductDetailPage() {
 
               {/* Quantity & Primary Purchase CTAs */}
               <div className="space-y-3 pt-2">
-                <div className="flex items-center gap-3">
-                  <div className="inline-flex items-center border border-brand-border bg-brand-surface h-12">
+                <div className="flex items-center gap-2.5 sm:gap-3">
+                  <div className="inline-flex items-center border border-brand-border bg-brand-surface h-12 shrink-0">
                     <button
                       type="button"
                       disabled={isSoldOut || quantity <= 1}
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                      className="px-3.5 h-full text-brand-charcoal hover:bg-brand-blush disabled:opacity-40"
+                      className="px-3 sm:px-3.5 h-full text-brand-charcoal hover:bg-brand-blush disabled:opacity-40"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
-                    <span className="px-4 text-sm font-semibold text-brand-charcoal">
+                    <span className="px-3 sm:px-4 text-sm font-semibold text-brand-charcoal">
                       {quantity}
                     </span>
                     <button
                       type="button"
                       disabled={isSoldOut || quantity >= product.stock}
                       onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
-                      className="px-3.5 h-full text-brand-charcoal hover:bg-brand-blush disabled:opacity-40"
+                      className="px-3 sm:px-3.5 h-full text-brand-charcoal hover:bg-brand-blush disabled:opacity-40"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -598,10 +606,12 @@ export default function ProductDetailPage() {
                     type="button"
                     disabled={isSoldOut || isUploadingPhoto}
                     onClick={() => handleAddToCart(false)}
-                    className="flex-1 h-12 bg-brand-charcoal hover:bg-brand-gold text-white text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-2 transition-colors disabled:opacity-40"
+                    className="flex-1 min-w-0 h-12 px-3 bg-brand-charcoal hover:bg-brand-gold text-white text-[11px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-1.5 sm:gap-2 transition-colors disabled:opacity-40 whitespace-nowrap"
                   >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>{isSoldOut ? 'Currently Sold Out' : 'Add to Craft Bag'}</span>
+                    <ShoppingBag className="w-4 h-4 shrink-0" />
+                    <span className="truncate">
+                      {isSoldOut ? 'Currently Sold Out' : 'Add to Craft Bag'}
+                    </span>
                   </button>
                 </div>
 
@@ -610,7 +620,7 @@ export default function ProductDetailPage() {
                     type="button"
                     disabled={isUploadingPhoto}
                     onClick={() => handleAddToCart(true)}
-                    className="w-full h-11 bg-brand-crimson hover:bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-widest transition-colors"
+                    className="w-full min-h-[44px] px-3 py-2.5 bg-brand-crimson hover:bg-brand-charcoal text-white text-[11px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest transition-colors"
                   >
                     Buy It Now · Cash on Delivery Available
                   </button>
@@ -618,9 +628,9 @@ export default function ProductDetailPage() {
               </div>
 
               {/* Rule-Based Pincode Delivery Estimator */}
-              <div className="p-4 bg-brand-surface border border-brand-border space-y-2.5">
+              <div className="p-3.5 sm:p-4 bg-brand-surface border border-brand-border space-y-2.5">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-charcoal">
-                  <Truck className="w-4 h-4 text-brand-gold" />
+                  <Truck className="w-4 h-4 text-brand-gold shrink-0" />
                   <span>Check Delivery & Handcrafting Timeline</span>
                 </div>
                 <form onSubmit={handleCheckPincode} className="flex gap-2">
@@ -631,11 +641,11 @@ export default function ProductDetailPage() {
                     value={pincodeInput}
                     onChange={(e) => setPincodeInput(e.target.value.replace(/\D/g, ''))}
                     placeholder="Enter 6-digit Indian PIN (e.g. 560038)"
-                    className="flex-1 text-xs border-brand-border bg-white focus:border-brand-gold focus:ring-brand-gold"
+                    className="flex-1 min-w-0 text-xs border-brand-border bg-white focus:border-brand-gold focus:ring-brand-gold"
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-wider hover:bg-brand-gold transition-colors"
+                    className="px-4 py-2 bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-wider hover:bg-brand-gold transition-colors shrink-0"
                   >
                     Check
                   </button>

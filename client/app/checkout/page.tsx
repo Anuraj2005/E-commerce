@@ -805,12 +805,12 @@ export default function CheckoutPage() {
                     className="mt-1 text-brand-crimson focus:ring-brand-gold"
                   />
                   <div className="flex-1 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-brand-charcoal">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 font-semibold text-brand-charcoal">
                       <span className="flex items-center gap-2">
-                        <Banknote className="w-4 h-4 text-brand-gold" />
-                        Cash on Delivery (COD) / Pay via UPI on Arrival
+                        <Banknote className="w-4 h-4 text-brand-gold shrink-0" />
+                        <span>Cash on Delivery (COD) / Pay via UPI on Arrival</span>
                       </span>
-                      <span className="text-[10px] uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5">
+                      <span className="text-[10px] uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 shrink-0">
                         Recommended
                       </span>
                     </div>
@@ -836,12 +836,12 @@ export default function CheckoutPage() {
                     className="mt-1 text-brand-crimson focus:ring-brand-gold"
                   />
                   <div className="flex-1 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-brand-charcoal">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 font-semibold text-brand-charcoal">
                       <span className="flex items-center gap-2">
-                        <CreditCard className="w-4 h-4 text-brand-gold" />
-                        Instant Prepaid Sandbox (UPI / Cards / NetBanking)
+                        <CreditCard className="w-4 h-4 text-brand-gold shrink-0" />
+                        <span>Instant Prepaid Sandbox (UPI / Cards / NetBanking)</span>
                       </span>
-                      <span className="text-[10px] uppercase tracking-wider bg-brand-gold-light text-brand-charcoal px-2 py-0.5">
+                      <span className="text-[10px] uppercase tracking-wider bg-brand-gold-light text-brand-charcoal px-2 py-0.5 shrink-0">
                         Razorpay Ready
                       </span>
                     </div>
@@ -862,9 +862,9 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 disabled={!user || submitting}
-                className="w-full py-4 bg-brand-crimson hover:bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-widest transition-colors disabled:opacity-40 flex items-center justify-center gap-2 shadow-md"
+                className="w-full px-4 py-4 bg-brand-crimson hover:bg-brand-charcoal text-white text-[11px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest transition-colors disabled:opacity-40 flex items-center justify-center gap-2 shadow-md text-center leading-snug"
               >
-                <Lock className="w-4 h-4" />
+                <Lock className="w-4 h-4 shrink-0" />
                 <span>
                   {submitting
                     ? 'Confirming Handcrafted Order...'
@@ -879,7 +879,7 @@ export default function CheckoutPage() {
 
         {/* Right Summary Column */}
         <div className="lg:col-span-5">
-          <div className="bg-white border border-brand-border p-6 space-y-5 sticky top-40">
+          <div className="bg-white border border-brand-border p-4 sm:p-6 space-y-5 lg:sticky lg:top-36">
             <h2 className="font-serif uppercase tracking-widest text-sm font-semibold text-brand-charcoal pb-3 border-b border-brand-border">
               Craft Bag Summary ({items.reduce((s, i) => s + i.quantity, 0)} Items)
             </h2>

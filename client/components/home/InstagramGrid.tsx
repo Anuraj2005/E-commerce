@@ -55,6 +55,11 @@ export default function InstagramGrid({ posts }: InstagramGridProps) {
                 </span>
               )}
 
+              {/* Mobile Tap-to-Shop Badge */}
+              <span className="md:hidden absolute bottom-2 right-2 w-7 h-7 rounded-full bg-white/90 text-brand-charcoal flex items-center justify-center shadow-xs">
+                <ShoppingBag className="w-3.5 h-3.5 text-brand-crimson" />
+              </span>
+
               {/* Hover Shop Overlay */}
               <div className="absolute inset-0 bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center p-3 text-center text-white">
                 <ShoppingBag className="w-5 h-5 mb-1.5 text-brand-gold-light" />
@@ -72,9 +77,15 @@ export default function InstagramGrid({ posts }: InstagramGridProps) {
 
       {/* Quick-Shop Modal */}
       {selectedPost && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-3xl rounded-sm overflow-hidden shadow-2xl border border-brand-border grid grid-cols-1 md:grid-cols-2 max-h-[90vh]">
-            <div className="relative bg-brand-charcoal aspect-square md:aspect-auto">
+        <div
+          className="fixed inset-0 z-[60] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          onClick={() => setSelectedPost(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-3xl rounded-sm overflow-y-auto md:overflow-hidden shadow-2xl border border-brand-border grid grid-cols-1 md:grid-cols-2 max-h-[90dvh]"
+          >
+            <div className="relative bg-brand-charcoal aspect-square md:aspect-auto max-h-[45dvh] md:max-h-none">
               <img
                 src={selectedPost.imageUrl}
                 alt={selectedPost.caption}
@@ -85,6 +96,14 @@ export default function InstagramGrid({ posts }: InstagramGridProps) {
                   <Play className="w-3 h-3 fill-white" /> Studio Reel
                 </span>
               )}
+              <button
+                type="button"
+                onClick={() => setSelectedPost(null)}
+                aria-label="Close modal"
+                className="md:hidden absolute top-3 right-3 w-8 h-8 rounded-full bg-black/65 text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
             <div className="flex flex-col justify-between p-5 md:p-6 overflow-y-auto">

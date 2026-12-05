@@ -7,10 +7,12 @@
     scroll-behavior: smooth;
     background-color: #FDF7F4;
     color: #222222;
+    overflow-x: clip;
   }
 
   body {
     @apply bg-brand-blush text-brand-charcoal font-sans antialiased selection:bg-brand-petal selection:text-brand-charcoal;
+    overflow-x: clip;
   }
 }
 

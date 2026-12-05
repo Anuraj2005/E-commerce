@@ -59,7 +59,7 @@ export default function CartDrawer() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={closeDrawer}
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50"
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs z-[60]"
           />
 
           <motion.aside
@@ -68,7 +68,7 @@ export default function CartDrawer() {
             exit={{ x: '100%' }}
             transition={{ type: 'tween', duration: 0.28 }}
             aria-label="Shopping Bag Drawer"
-            className="w-full max-w-md bg-white shadow-2xl z-50 fixed inset-y-0 right-0 flex flex-col"
+            className="w-full max-w-md bg-white shadow-2xl z-[60] fixed inset-y-0 right-0 h-[100dvh] flex flex-col"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-brand-border bg-brand-blush">
@@ -292,7 +292,10 @@ export default function CartDrawer() {
 
             {/* Sticky Checkout Action Footer */}
             {items.length > 0 && (
-              <div className="border-t border-brand-border bg-brand-canvas p-5 space-y-3">
+              <div
+                style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom, 0px))' }}
+                className="border-t border-brand-border bg-brand-canvas p-5 space-y-3"
+              >
                 <div className="space-y-1 text-xs">
                   <div className="flex justify-between text-brand-muted">
                     <span>Subtotal</span>

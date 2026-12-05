@@ -243,12 +243,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Mobile Sidebar Drawer */}
       {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-[60] lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/55"
+            className="fixed inset-0 bg-black/55 backdrop-blur-xs"
             onClick={() => setMobileSidebarOpen(false)}
           />
-          <div className="relative w-64 bg-brand-charcoal h-full z-10">{SidebarContent}</div>
+          <div className="relative w-64 max-w-[82vw] bg-brand-charcoal h-[100dvh] overflow-y-auto z-10">
+            {SidebarContent}
+          </div>
         </div>
       )}
 

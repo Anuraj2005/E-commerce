@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, Suspense } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { SlidersHorizontal, X } from 'lucide-react';
@@ -23,6 +23,10 @@ function CollectionContent() {
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'rating'>('featured');
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+
+  useEffect(() => {
+    setSelectedBadge(searchParams?.get('badge') || 'ALL');
+  }, [searchParams, slug]);
 
   const activeCategory = useMemo(
     () => categories.find((c) => c.slug.toLowerCase() === slug),
@@ -78,6 +82,7 @@ function CollectionContent() {
           <li>
             <Link
               href="/collections/all"
+              onClick={() => setMobileFilterOpen(false)}
               className={`block py-1 transition-colors ${
                 slug === 'all' ? 'text-brand-crimson font-semibold' : 'text-brand-muted hover:text-brand-charcoal'
               }`}
@@ -89,6 +94,7 @@ function CollectionContent() {
             <li key={cat._id}>
               <Link
                 href={`/collections/${cat.slug}`}
+                onClick={() => setMobileFilterOpen(false)}
                 className={`block py-1 transition-colors ${
                   slug === cat.slug
                     ? 'text-brand-crimson font-semibold'
@@ -186,23 +192,24 @@ function CollectionContent() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Top Utility Toolbar */}
-        <div className="flex items-center justify-between gap-4 pb-6 mb-6 border-b border-brand-border">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-brand-border">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileFilterOpen(true)}
-              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-brand-border text-xs font-semibold uppercase tracking-wider"
+              className="lg:hidden inline-flex items-center gap-2 px-3 py-2 bg-white border border-brand-border text-xs font-semibold uppercase tracking-wider shrink-0"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>Filters</span>
             </button>
             <p className="text-xs text-brand-muted">
               Showing <strong className="text-brand-charcoal">{filteredProducts.length}</strong>{' '}
-              handcrafted {filteredProducts.length === 1 ? 'creation' : 'creations'}
+              <span className="hidden min-[380px]:inline">handcrafted </span>
+              {filteredProducts.length === 1 ? 'creation' : 'creations'}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 ml-auto sm:ml-0">
             <label htmlFor="sort-select" className="hidden sm:inline text-xs text-brand-muted">
               Sort by:
             </label>
@@ -258,7 +265,7 @@ function CollectionContent() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
                 {filteredProducts.map((product) => (
                   <ProductCard key={product._id} product={product} />
                 ))}
@@ -270,12 +277,15 @@ function CollectionContent() {
 
       {/* Mobile Filter Drawer */}
       {mobileFilterOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-[60] lg:hidden flex">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
             onClick={() => setMobileFilterOpen(false)}
           />
-          <div className="relative w-80 max-w-[85vw] bg-white h-full z-10 p-6 overflow-y-auto flex flex-col justify-between">
+          <div
+            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 0px))' }}
+            className="relative w-80 max-w-[85vw] bg-white h-[100dvh] z-10 p-6 overflow-y-auto flex flex-col justify-between shadow-2xl"
+          >
             <div>
               <div className="flex items-center justify-between pb-4 mb-5 border-b border-brand-border">
                 <span className="font-serif uppercase tracking-widest text-sm font-semibold">

@@ -458,8 +458,14 @@ export default function AdminProductsPage() {
 
       {/* Ribbon Colors Editor Modal for Existing Products */}
       {editingRibbonProduct && (
-        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-lg border border-brand-border shadow-2xl p-6 space-y-5">
+        <div
+          className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          onClick={() => setEditingRibbonProduct(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-lg max-h-[90dvh] overflow-y-auto border border-brand-border shadow-2xl p-5 sm:p-6 space-y-5"
+          >
             <div className="flex items-start justify-between gap-3 border-b border-brand-border pb-3">
               <div>
                 <p className="text-[10px] uppercase tracking-widest text-brand-gold font-semibold">
@@ -538,7 +544,7 @@ export default function AdminProductsPage() {
                     }
                   }}
                   placeholder="e.g. Emerald Green, Lavender, Champagne..."
-                  className="flex-1 text-xs bg-white border-brand-border focus:border-brand-gold focus:ring-brand-gold"
+                  className="flex-1 min-w-0 text-xs bg-white border-brand-border focus:border-brand-gold focus:ring-brand-gold"
                 />
                 <button
                   type="button"

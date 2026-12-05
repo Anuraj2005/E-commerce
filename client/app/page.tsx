@@ -44,7 +44,7 @@ export default function HomePage() {
         </div>
 
         {isLoading && products.length === 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
@@ -53,7 +53,7 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
             {displayBestsellers.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}
@@ -135,7 +135,7 @@ export default function HomePage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
             {keepsakesAndFlorals.map((product) => (
               <ProductCard key={product._id} product={product} />
             ))}

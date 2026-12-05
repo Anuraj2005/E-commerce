@@ -37,8 +37,14 @@ export default function AuthModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white w-full max-w-md rounded-sm shadow-2xl border border-brand-border overflow-hidden">
+    <div
+      className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      onClick={closeAuthModal}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-sm shadow-2xl border border-brand-border"
+      >
         {/* Header */}
         <div className="relative bg-brand-blush px-6 py-5 text-center border-b border-brand-border">
           <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-brand-gold/50 text-brand-gold mb-2">

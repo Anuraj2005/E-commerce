@@ -54,7 +54,7 @@ export default function HeroSlider() {
   const current = SLIDES[active];
 
   return (
-    <section className="relative w-full aspect-product md:aspect-[16/7] overflow-hidden bg-brand-charcoal">
+    <section className="relative w-full min-h-[430px] sm:min-h-[460px] aspect-[4/5] sm:aspect-[16/9] md:aspect-[16/7] overflow-hidden bg-brand-charcoal flex items-center">
       <AnimatePresence mode="wait">
         <motion.div
           key={current.id}
@@ -69,35 +69,35 @@ export default function HeroSlider() {
             alt={current.title}
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/45 to-black/20 md:from-black/65 md:via-black/35 md:to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t sm:bg-gradient-to-r from-black/80 via-black/55 to-black/30 md:from-black/65 md:via-black/35 md:to-transparent" />
         </motion.div>
       </AnimatePresence>
 
       {/* Content Overlay */}
-      <div className="relative z-10 h-full max-w-7xl mx-auto px-6 sm:px-10 lg:px-12 flex items-center">
-        <div className="max-w-xl text-white space-y-4">
-          <p className="text-[11px] md:text-xs font-semibold uppercase tracking-[0.28em] text-brand-gold-light">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-10 lg:px-12 py-8 pb-14 sm:py-10 md:py-0 flex items-center">
+        <div className="max-w-xl text-white space-y-2.5 sm:space-y-4">
+          <p className="text-[10px] sm:text-[11px] md:text-xs font-semibold uppercase tracking-[0.2em] sm:tracking-[0.28em] text-brand-gold-light">
             {current.kicker}
           </p>
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[52px] leading-[1.14] font-normal">
+          <h1 className="font-serif text-2xl min-[380px]:text-3xl sm:text-4xl md:text-5xl lg:text-[52px] leading-[1.16] font-normal">
             {current.title}
           </h1>
-          <p className="text-sm md:text-base text-white/90 leading-relaxed max-w-lg">
+          <p className="text-xs sm:text-sm md:text-base text-white/90 leading-relaxed max-w-lg line-clamp-3 sm:line-clamp-none">
             {current.subhead}
           </p>
-          <p className="font-serif italic text-sm md:text-base text-brand-gold-light">
+          <p className="font-serif italic text-xs sm:text-sm md:text-base text-brand-gold-light">
             “something handmade is so much more beautiful”
           </p>
-          <div className="pt-2 flex flex-wrap gap-3">
+          <div className="pt-1.5 sm:pt-2 flex flex-wrap gap-2.5 sm:gap-3">
             <Link
               href={current.ctaHref}
-              className="inline-block bg-brand-charcoal text-white hover:bg-brand-gold px-8 py-3.5 text-xs font-semibold tracking-widest uppercase transition-all border border-white/25"
+              className="inline-block bg-brand-charcoal text-white hover:bg-brand-gold px-5 sm:px-8 py-3 sm:py-3.5 text-[11px] sm:text-xs font-semibold tracking-wider sm:tracking-widest uppercase transition-all border border-white/25"
             >
               {current.ctaText}
             </Link>
             <Link
               href="/collections/all"
-              className="inline-block bg-white/15 backdrop-blur-xs text-white hover:bg-white hover:text-brand-charcoal px-6 py-3.5 text-xs font-semibold tracking-widest uppercase transition-all"
+              className="inline-block bg-white/15 backdrop-blur-xs text-white hover:bg-white hover:text-brand-charcoal px-4 sm:px-6 py-3 sm:py-3.5 text-[11px] sm:text-xs font-semibold tracking-wider sm:tracking-widest uppercase transition-all"
             >
               VIEW ALL CRAFTS
             </Link>

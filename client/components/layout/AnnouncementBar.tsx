@@ -41,7 +41,7 @@ export default function AnnouncementBar() {
   };
 
   return (
-    <div className="relative bg-brand-crimson text-white text-[11px] md:text-xs py-2.5 px-9 font-medium uppercase tracking-widest text-center overflow-hidden">
+    <div className="relative bg-brand-crimson text-white text-[10px] sm:text-[11px] md:text-xs py-2 sm:py-2.5 pl-3 pr-8 sm:px-9 font-medium uppercase tracking-wider sm:tracking-widest text-center overflow-hidden">
       <div className="max-w-5xl mx-auto min-h-[16px] flex items-center justify-center">
         <AnimatePresence mode="wait">
           <motion.p
@@ -50,7 +50,7 @@ export default function AnnouncementBar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.28 }}
-            className="truncate"
+            className="truncate max-w-full"
           >
             {MESSAGES[index]}
           </motion.p>
@@ -60,7 +60,7 @@ export default function AnnouncementBar() {
         type="button"
         onClick={handleDismiss}
         aria-label="Dismiss announcement"
-        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-white/80 hover:text-white transition-colors"
+        className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 p-1 text-white/80 hover:text-white transition-colors"
       >
         <X className="w-3.5 h-3.5" />
       </button>

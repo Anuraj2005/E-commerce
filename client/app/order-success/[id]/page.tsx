@@ -111,7 +111,7 @@ export default function OrderSuccessPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-gold">
           Thank You For Supporting Handmade
         </p>
-        <h1 className="font-serif uppercase tracking-widest text-2xl md:text-3xl text-brand-charcoal">
+        <h1 className="font-serif uppercase tracking-wider sm:tracking-widest text-xl sm:text-2xl md:text-3xl text-brand-charcoal break-words">
           Order Confirmed · {order.orderNumber}
         </h1>
         <p className="text-xs md:text-sm text-brand-muted max-w-lg mx-auto">
@@ -121,8 +121,8 @@ export default function OrderSuccessPage() {
       </div>
 
       {/* Live Fulfillment Progress Tracker */}
-      <div className="bg-white border border-brand-border p-6 md:p-8">
-        <div className="flex items-center justify-between mb-6">
+      <div className="bg-white border border-brand-border p-5 sm:p-6 md:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <h2 className="font-serif uppercase tracking-widest text-sm font-semibold text-brand-charcoal">
             Live Craft & Delivery Status
           </h2>
@@ -136,14 +136,17 @@ export default function OrderSuccessPage() {
             This order was cancelled.
           </div>
         ) : (
-          <div className="grid grid-cols-5 gap-2 text-center">
+          <div className="flex flex-col sm:grid sm:grid-cols-5 gap-3 sm:gap-2 sm:text-center">
             {STEPS.map((step, idx) => {
               const Icon = step.icon;
               const completed = idx <= activeStepIdx;
               return (
-                <div key={step.status} className="flex flex-col items-center">
+                <div
+                  key={step.status}
+                  className="flex sm:flex-col items-center gap-3 sm:gap-0"
+                >
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors ${
+                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full shrink-0 flex items-center justify-center border-2 transition-colors ${
                       completed
                         ? 'bg-brand-crimson border-brand-crimson text-white'
                         : 'bg-brand-surface border-brand-border text-brand-muted'
@@ -152,7 +155,7 @@ export default function OrderSuccessPage() {
                     <Icon className="w-4 h-4" />
                   </div>
                   <span
-                    className={`mt-2 text-[10px] sm:text-xs font-medium leading-tight ${
+                    className={`sm:mt-2 text-xs sm:text-xs font-medium leading-tight ${
                       completed ? 'text-brand-charcoal font-semibold' : 'text-brand-muted'
                     }`}
                   >
@@ -192,9 +195,9 @@ export default function OrderSuccessPage() {
         )}
 
         {order.trackingCode && (
-          <div className="mt-6 p-3.5 bg-brand-surface border border-brand-border text-xs flex items-center justify-between">
+          <div className="mt-6 p-3.5 bg-brand-surface border border-brand-border text-xs flex flex-wrap items-center justify-between gap-2">
             <span className="text-brand-muted">Courier AWB / Tracking Reference:</span>
-            <strong className="text-brand-charcoal font-mono">{order.trackingCode}</strong>
+            <strong className="text-brand-charcoal font-mono break-all">{order.trackingCode}</strong>
           </div>
         )}
       </div>

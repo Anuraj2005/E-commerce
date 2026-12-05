@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -28,6 +29,27 @@ export default function Navbar() {
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setSearchOpen(false);
+    setWishlistOpen(false);
+    setUserDropdownOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const anyOverlayOpen = mobileMenuOpen || searchOpen || wishlistOpen;
+    document.body.style.overflow = anyOverlayOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen, searchOpen, wishlistOpen]);
 
   const items = useCartStore((s) => s.items);
   const wishlistIds = useCartStore((s) => s.wishlistIds);
@@ -68,17 +90,17 @@ export default function Navbar() {
     <>
       <header className="relative bg-brand-canvas/95 backdrop-blur-md border-b border-brand-border">
         {/* Top Row: Left Quick Search / Mobile Menu | Center Brand Crest | Right Utility Icons */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center h-16 md:h-[68px] gap-3 sm:gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-[auto_1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center h-16 md:h-[68px] gap-1.5 sm:gap-6">
             {/* Left Cell: Hamburger (Mobile) & Quick Search Pill (Desktop) */}
-            <div className="flex items-center justify-start min-w-0">
+            <div className="flex items-center justify-start shrink-0 md:min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open navigation menu"
-                className="md:hidden p-2 -ml-2 text-brand-charcoal hover:text-brand-gold transition-colors"
+                className="md:hidden p-2 -ml-1.5 text-brand-charcoal hover:text-brand-gold transition-colors"
               >
-                <Menu className="w-6 h-6" />
+                <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
               </button>
 
               <button
@@ -95,32 +117,32 @@ export default function Navbar() {
             </div>
 
             {/* Center Cell: Unobstructed Symmetrical Brand Identity */}
-            <div className="flex flex-col items-center justify-center text-center shrink-0">
-              <Link href="/" className="group flex flex-col items-center justify-center">
-                <div className="flex items-center gap-2 whitespace-nowrap">
+            <div className="flex flex-col items-center justify-center text-center min-w-0 px-1 md:shrink-0">
+              <Link href="/" className="group flex flex-col items-center justify-center max-w-full">
+                <div className="flex items-center justify-center gap-1.5 sm:gap-2 max-w-full">
                   <span className="hidden sm:inline-flex w-6 h-6 md:w-7 md:h-7 rounded-full bg-brand-blush border border-brand-gold/60 items-center justify-center text-brand-gold shrink-0">
                     <Sparkles className="w-3.5 h-3.5" />
                   </span>
-                  <span className="font-serif text-base sm:text-xl md:text-2xl lg:text-[25px] tracking-[0.18em] text-brand-charcoal uppercase font-medium leading-none whitespace-nowrap">
+                  <span className="font-serif text-[14px] min-[375px]:text-base sm:text-xl md:text-2xl lg:text-[25px] tracking-[0.11em] sm:tracking-[0.18em] text-brand-charcoal uppercase font-medium leading-none truncate">
                     Artistic Fusion
                   </span>
                 </div>
-                <span className="font-serif italic text-[10px] sm:text-xs text-brand-gold mt-1 leading-none whitespace-nowrap">
+                <span className="hidden min-[360px]:block font-serif italic text-[9px] min-[400px]:text-[10px] sm:text-xs text-brand-gold mt-1 leading-none truncate max-w-[185px] min-[420px]:max-w-none">
                   something handmade is so much more beautiful
                 </span>
               </Link>
             </div>
 
             {/* Right Cell: Utility Icons */}
-            <div className="flex items-center justify-end gap-1 sm:gap-3 min-w-0">
+            <div className="flex items-center justify-end gap-0.5 sm:gap-3 shrink-0 md:min-w-0">
               {/* Mobile Search Trigger */}
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search crafts"
-                className="md:hidden p-2 text-brand-charcoal hover:text-brand-gold transition-colors"
+                className="md:hidden p-1.5 sm:p-2 text-brand-charcoal hover:text-brand-gold transition-colors"
               >
-                <Search className="w-5 h-5" />
+                <Search className="w-[19px] h-[19px] sm:w-5 sm:h-5" />
               </button>
 
               {/* Wishlist Trigger */}
@@ -128,11 +150,11 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setWishlistOpen(true)}
                 aria-label="Saved wishlist"
-                className="relative p-2 text-brand-charcoal hover:text-brand-crimson transition-colors"
+                className="relative p-1.5 sm:p-2 text-brand-charcoal hover:text-brand-crimson transition-colors"
               >
-                <Heart className="w-5 h-5" />
+                <Heart className="w-[19px] h-[19px] sm:w-5 sm:h-5" />
                 {wishlistIds.length > 0 && (
-                  <span className="absolute top-1 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-brand-petal text-brand-charcoal text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute top-0.5 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-brand-petal text-brand-charcoal text-[9px] font-bold flex items-center justify-center">
                     {wishlistIds.length}
                   </span>
                 )}
@@ -214,10 +236,10 @@ export default function Navbar() {
                 type="button"
                 onClick={openDrawer}
                 aria-label="Open shopping bag"
-                className="relative p-2 text-brand-charcoal hover:text-brand-gold transition-colors"
+                className="relative p-1.5 sm:p-2 text-brand-charcoal hover:text-brand-gold transition-colors"
               >
-                <ShoppingBag className="w-5 h-5" />
-                <span className="absolute top-1 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-crimson text-white text-[10px] font-bold flex items-center justify-center">
+                <ShoppingBag className="w-[19px] h-[19px] sm:w-5 sm:h-5" />
+                <span className="absolute top-0.5 right-0 min-w-[17px] h-[17px] px-1 rounded-full bg-brand-crimson text-white text-[9px] sm:text-[10px] font-bold flex items-center justify-center">
                   {cartCount}
                 </span>
               </button>
@@ -363,14 +385,19 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Mobile Drawer Navigation */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <div className="relative w-80 max-w-[85vw] bg-brand-canvas h-full shadow-2xl flex flex-col justify-between z-10 overflow-y-auto">
+      {/* Mobile Drawer Navigation (Portaled outside z-40 fixed header stacking context) */}
+      {mounted &&
+        mobileMenuOpen &&
+        createPortal(
+          <div className="fixed inset-0 z-[60] md:hidden flex">
+            <div
+              className="fixed inset-0 bg-black/45 backdrop-blur-xs"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <div
+              style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+              className="relative w-80 max-w-[85vw] bg-brand-canvas h-full shadow-2xl flex flex-col justify-between z-10 overflow-y-auto"
+            >
             <div>
               <div className="flex items-center justify-between px-5 py-4 border-b border-brand-border bg-brand-blush">
                 <div>
@@ -490,13 +517,22 @@ export default function Navbar() {
               )}
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
-      {/* Search Modal Overlay */}
-      {searchOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start justify-center pt-12 sm:pt-20 px-4">
-          <div className="bg-white w-full max-w-2xl rounded-sm shadow-2xl border border-brand-border overflow-hidden">
+      {/* Search Modal Overlay (Portaled above fixed header & bottom nav) */}
+      {mounted &&
+        searchOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-start justify-center pt-10 sm:pt-20 px-3 sm:px-4"
+            onClick={() => setSearchOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white w-full max-w-2xl rounded-sm shadow-2xl border border-brand-border overflow-hidden"
+            >
             <div className="flex items-center px-5 py-4 border-b border-brand-border gap-3">
               <Search className="w-5 h-5 text-brand-gold shrink-0" />
               <input
@@ -556,13 +592,22 @@ export default function Navbar() {
               )}
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
-      {/* Wishlist Quick Drawer / Modal */}
-      {wishlistOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-lg rounded-sm shadow-2xl border border-brand-border overflow-hidden">
+      {/* Wishlist Quick Drawer / Modal (Portaled above fixed header & bottom nav) */}
+      {mounted &&
+        wishlistOpen &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+            onClick={() => setWishlistOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white w-full max-w-lg rounded-sm shadow-2xl border border-brand-border overflow-hidden max-h-[85dvh] flex flex-col"
+            >
             <div className="flex items-center justify-between px-5 py-4 border-b border-brand-border bg-brand-blush">
               <div className="flex items-center gap-2">
                 <Heart className="w-4 h-4 text-brand-crimson fill-brand-crimson" />
@@ -640,8 +685,9 @@ export default function Navbar() {
               )}
             </div>
           </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </>
   );
 }
