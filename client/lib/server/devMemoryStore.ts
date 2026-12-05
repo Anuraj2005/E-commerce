@@ -43,6 +43,7 @@ class DevMemoryStore {
         savedAddress: {
           addressLine: '',
           city: '',
+          district: '',
           state: '',
           pincode: '',
         },

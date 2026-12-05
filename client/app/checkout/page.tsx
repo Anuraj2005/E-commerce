@@ -86,6 +86,7 @@ export default function CheckoutPage() {
   const [customerPhone, setCustomerPhone] = useState('');
   const [addressLine, setAddressLine] = useState('');
   const [city, setCity] = useState('');
+  const [district, setDistrict] = useState('');
   const [stateName, setStateName] = useState('Karnataka');
   const [pincode, setPincode] = useState('');
 
@@ -114,6 +115,7 @@ export default function CheckoutPage() {
       if (user.savedAddress) {
         setAddressLine((prev) => prev || user.savedAddress?.addressLine || '');
         setCity((prev) => prev || user.savedAddress?.city || '');
+        setDistrict((prev) => prev || user.savedAddress?.district || '');
         setStateName((prev) => user.savedAddress?.state || prev || 'Karnataka');
         setPincode((prev) => prev || user.savedAddress?.pincode || '');
       }
@@ -249,6 +251,7 @@ export default function CheckoutPage() {
         shippingAddress: {
           addressLine,
           city,
+          district,
           state: stateName,
           pincode,
         },
@@ -532,6 +535,19 @@ export default function CheckoutPage() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-brand-charcoal mb-1">
+                    District *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    placeholder="e.g. Bengaluru Urban"
+                    className="w-full text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-brand-charcoal mb-1">
                     State *
                   </label>
                   <select
@@ -546,7 +562,7 @@ export default function CheckoutPage() {
                     ))}
                   </select>
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-brand-charcoal mb-1">
                     6-Digit Postal PIN Code *
                   </label>
@@ -557,7 +573,7 @@ export default function CheckoutPage() {
                     value={pincode}
                     onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
                     placeholder="e.g. 560038"
-                    className="w-full sm:w-64 text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
+                    className="w-full text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
                   />
                   {livePincodeEstimate && (
                     <p

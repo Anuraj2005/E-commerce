@@ -26,6 +26,7 @@ export interface IOrder extends Document {
   shippingAddress: {
     addressLine: string;
     city: string;
+    district?: string;
     state: string;
     pincode: string;
   };
@@ -101,6 +102,7 @@ const orderSchema = new Schema<IOrder>(
     shippingAddress: {
       addressLine: { type: String, required: true },
       city: { type: String, required: true },
+      district: { type: String, default: '' },
       state: { type: String, required: true },
       pincode: { type: String, required: true },
     },

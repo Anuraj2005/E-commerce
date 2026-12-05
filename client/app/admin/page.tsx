@@ -253,7 +253,7 @@ export default function AdminDashboardPage() {
             <thead>
               <tr className="border-b border-brand-border text-[11px] uppercase tracking-wider text-brand-muted">
                 <th className="py-3 pr-4">Order #</th>
-                <th className="py-3 pr-4">Customer</th>
+                <th className="py-3 pr-4">Customer & Full Address</th>
                 <th className="py-3 pr-4">Items & Customizations</th>
                 <th className="py-3 pr-4">Total</th>
                 <th className="py-3 pr-4">Payment</th>
@@ -266,10 +266,20 @@ export default function AdminDashboardPage() {
                   <td className="py-3.5 pr-4 font-bold text-brand-charcoal">
                     {order.orderNumber}
                   </td>
-                  <td className="py-3.5 pr-4">
-                    <p className="font-medium text-brand-charcoal">{order.customer.name}</p>
+                  <td className="py-3.5 pr-4 max-w-xs">
+                    <p className="font-medium text-brand-charcoal">
+                      {order.customer.name}{' '}
+                      <span className="font-normal text-brand-muted">· {order.customer.phone}</span>
+                    </p>
+                    <p className="text-[11px] text-brand-charcoal mt-0.5">
+                      {order.shippingAddress.addressLine}
+                    </p>
                     <p className="text-[11px] text-brand-muted">
-                      {order.shippingAddress.city} ({order.shippingAddress.pincode})
+                      {order.shippingAddress.city}
+                      {order.shippingAddress.district
+                        ? `, Dist: ${order.shippingAddress.district}`
+                        : ''}
+                      , {order.shippingAddress.state} – {order.shippingAddress.pincode}
                     </p>
                   </td>
                   <td className="py-3.5 pr-4 max-w-xs">

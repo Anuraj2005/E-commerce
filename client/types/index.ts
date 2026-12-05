@@ -1,6 +1,7 @@
 export interface SavedAddress {
   addressLine: string;
   city: string;
+  district?: string;
   state: string;
   pincode: string;
 }

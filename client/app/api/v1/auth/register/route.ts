@@ -71,6 +71,7 @@ export async function POST(req: NextRequest) {
             savedAddress: user.savedAddress || {
               addressLine: '',
               city: '',
+              district: '',
               state: '',
               pincode: '',
             },
@@ -102,7 +103,7 @@ export async function POST(req: NextRequest) {
       phone: phone ? String(phone).trim() : '',
       password: await bcrypt.hash(String(password), 10),
       role: 'customer',
-      savedAddress: { addressLine: '', city: '', state: '', pincode: '' },
+      savedAddress: { addressLine: '', city: '', district: '', state: '', pincode: '' },
       createdAt: now,
       updatedAt: now,
     };

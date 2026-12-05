@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { ArrowRight, Sparkles, Image as ImageIcon, Truck, CheckCircle2, Calendar } from 'lucide-react';
+import { ArrowRight, Sparkles, Image as ImageIcon, Truck, CheckCircle2, Calendar, MapPin } from 'lucide-react';
 import { FulfillmentStatus, Order } from '@/types';
 import { apiRequest } from '@/lib/api';
 import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
@@ -173,14 +173,34 @@ export default function AdminOrdersKanbanPage() {
                             </span>
                           </div>
 
-                          {/* Customer & PIN */}
-                          <div className="text-[11px] text-brand-muted">
-                            <p className="font-semibold text-brand-charcoal">
-                              {order.customer.name} · {order.customer.phone}
-                            </p>
-                            <p>
-                              {order.shippingAddress.city}, {order.shippingAddress.pincode} (
-                              {order.paymentMethod})
+                          {/* Customer & Full Delivery Address */}
+                          <div className="text-[11px] text-brand-muted space-y-1.5">
+                            <div>
+                              <p className="font-semibold text-brand-charcoal">
+                                {order.customer.name} · {order.customer.phone}
+                              </p>
+                              <p className="text-[10px] truncate">{order.customer.email}</p>
+                            </div>
+                            <div className="p-2 bg-white border border-brand-border space-y-0.5 leading-snug">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-charcoal flex items-center gap-1">
+                                <MapPin className="w-3 h-3 text-brand-gold shrink-0" />
+                                <span>Delivery Address</span>
+                              </p>
+                              <p className="text-brand-charcoal">
+                                {order.shippingAddress.addressLine}
+                              </p>
+                              <p>
+                                {order.shippingAddress.city}
+                                {order.shippingAddress.district
+                                  ? `, Dist: ${order.shippingAddress.district}`
+                                  : ''}
+                              </p>
+                              <p className="font-medium text-brand-charcoal">
+                                {order.shippingAddress.state} – {order.shippingAddress.pincode}
+                              </p>
+                            </div>
+                            <p className="text-[10px] font-medium">
+                              Payment: {order.paymentMethod} · {order.paymentStatus}
                             </p>
                           </div>
 

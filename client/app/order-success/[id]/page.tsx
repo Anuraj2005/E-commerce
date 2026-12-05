@@ -258,8 +258,11 @@ export default function OrderSuccessPage() {
               <p className="font-semibold text-brand-charcoal">{order.customer.name}</p>
               <p>{order.shippingAddress.addressLine}</p>
               <p>
-                {order.shippingAddress.city}, {order.shippingAddress.state} –{' '}
-                {order.shippingAddress.pincode}
+                {order.shippingAddress.city}
+                {order.shippingAddress.district ? `, ${order.shippingAddress.district} District` : ''}
+              </p>
+              <p>
+                {order.shippingAddress.state} – {order.shippingAddress.pincode}
               </p>
               <p>Phone: {order.customer.phone}</p>
               {order.requestedDeliveryDate && (

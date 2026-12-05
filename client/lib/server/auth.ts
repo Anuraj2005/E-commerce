@@ -13,6 +13,7 @@ export interface AuthUser {
   savedAddress?: {
     addressLine: string;
     city: string;
+    district?: string;
     state: string;
     pincode: string;
   };

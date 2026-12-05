@@ -13,6 +13,7 @@ export interface IUser extends Document {
   savedAddress: {
     addressLine: string;
     city: string;
+    district?: string;
     state: string;
     pincode: string;
   };
@@ -70,6 +71,7 @@ const userSchema = new Schema<IUser>(
     savedAddress: {
       addressLine: { type: String, default: '' },
       city: { type: String, default: '' },
+      district: { type: String, default: '' },
       state: { type: String, default: '' },
       pincode: { type: String, default: '' },
     },

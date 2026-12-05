@@ -69,6 +69,7 @@ export async function POST(req: NextRequest) {
             savedAddress: user.savedAddress || {
               addressLine: '',
               city: '',
+              district: '',
               state: '',
               pincode: '',
             },

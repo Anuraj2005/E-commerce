@@ -94,13 +94,15 @@ export async function POST(req: NextRequest) {
     if (
       !shippingAddress?.addressLine ||
       !shippingAddress?.city ||
+      !shippingAddress?.district ||
       !shippingAddress?.state ||
       !/^[1-9][0-9]{5}$/.test(String(shippingAddress?.pincode || '').trim())
     ) {
       return NextResponse.json(
         {
           success: false,
-          message: 'Please provide a complete shipping address and valid 6-digit Indian pincode.',
+          message:
+            'Please provide a complete shipping address (house/street, city, district, state) and valid 6-digit Indian pincode.',
         },
         { status: 400 }
       );
@@ -220,6 +222,7 @@ export async function POST(req: NextRequest) {
         shippingAddress: {
           addressLine: String(shippingAddress.addressLine).trim(),
           city: String(shippingAddress.city).trim(),
+          district: String(shippingAddress.district).trim(),
           state: String(shippingAddress.state).trim(),
           pincode: String(shippingAddress.pincode).trim(),
         },
@@ -250,6 +253,7 @@ export async function POST(req: NextRequest) {
           savedAddress: {
             addressLine: String(shippingAddress.addressLine).trim(),
             city: String(shippingAddress.city).trim(),
+            district: String(shippingAddress.district).trim(),
             state: String(shippingAddress.state).trim(),
             pincode: String(shippingAddress.pincode).trim(),
           },
@@ -352,6 +356,7 @@ export async function POST(req: NextRequest) {
       shippingAddress: {
         addressLine: String(shippingAddress.addressLine).trim(),
         city: String(shippingAddress.city).trim(),
+        district: String(shippingAddress.district).trim(),
         state: String(shippingAddress.state).trim(),
         pincode: String(shippingAddress.pincode).trim(),
       },

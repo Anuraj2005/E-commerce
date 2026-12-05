@@ -118,6 +118,7 @@ export async function POST(req: NextRequest) {
             savedAddress: user.savedAddress || {
               addressLine: '',
               city: '',
+              district: '',
               state: '',
               pincode: '',
             },
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest) {
         googleId,
         authProvider: 'google',
         role: 'customer',
-        savedAddress: { addressLine: '', city: '', state: '', pincode: '' },
+        savedAddress: { addressLine: '', city: '', district: '', state: '', pincode: '' },
         createdAt: now,
         updatedAt: now,
       };
