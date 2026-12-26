@@ -5,9 +5,12 @@ import { connectDB } from '@/lib/server/db';
 import devStore from '@/lib/server/devMemoryStore';
 import { attachAuthCookie } from '@/lib/server/auth';
 import { handleApiError } from '@/lib/server/errors';
+import { checkRateLimit, verifyCsrfOrigin } from '@/lib/server/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
 const PLACEHOLDER_IDS = new Set([
   '',
@@ -24,6 +27,12 @@ function getGoogleClientId(): string | null {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfError = verifyCsrfOrigin(req);
+  if (csrfError) return csrfError;
+
+  const rl = checkRateLimit(req, 'auth-google', 15, 60_000);
+  if (rl.limited) return rl.response;
+
   try {
     const clientId = getGoogleClientId();
     if (!clientId) {
@@ -32,20 +41,20 @@ export async function POST(req: NextRequest) {
           success: false,
           message: 'Google Sign-In is not configured on the server yet.',
         },
-        { status: 503 }
+        { status: 503, headers: NO_STORE_HEADERS }
       );
     }
 
     const body = await req.json().catch(() => ({}));
     const credential = typeof body?.credential === 'string' ? body.credential.trim() : '';
 
-    if (!credential) {
+    if (!credential || credential.length > 4096) {
       return NextResponse.json(
         {
           success: false,
           message: 'Missing Google authentication credential.',
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -63,7 +72,7 @@ export async function POST(req: NextRequest) {
           success: false,
           message: 'Invalid or expired Google sign-in token. Please try again.',
         },
-        { status: 401 }
+        { status: 401, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -73,7 +82,7 @@ export async function POST(req: NextRequest) {
           success: false,
           message: 'Google account email must be verified to sign in.',
         },
-        { status: 401 }
+        { status: 401, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -108,7 +117,6 @@ export async function POST(req: NextRequest) {
       const res = NextResponse.json(
         {
           success: true,
-          token,
           user: {
             _id: String(user._id),
             name: user.name,
@@ -124,7 +132,7 @@ export async function POST(req: NextRequest) {
             },
           },
         },
-        { status: 200 }
+        { status: 200, headers: NO_STORE_HEADERS }
       );
       attachAuthCookie(res, token);
       return res;
@@ -159,10 +167,9 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json(
       {
         success: true,
-        token,
         user: devStore.sanitizeUser(memUser),
       },
-      { status: 200 }
+      { status: 200, headers: NO_STORE_HEADERS }
     );
     attachAuthCookie(res, token);
     return res;

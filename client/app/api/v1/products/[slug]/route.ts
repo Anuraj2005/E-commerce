@@ -8,9 +8,35 @@ import { requireAuth } from '@/lib/server/auth';
 import { triggerRealtimeEvent } from '@/lib/server/pusher';
 import { revalidateStorefrontPaths } from '@/lib/server/revalidate';
 import { handleApiError } from '@/lib/server/errors';
+import {
+  sanitizeHttpsImageUrl,
+  sanitizeMongoInput,
+  verifyCsrfOrigin,
+} from '@/lib/server/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const ALLOWED_PRODUCT_UPDATE_FIELDS = [
+  'title',
+  'slug',
+  'description',
+  'price',
+  'compareAtPrice',
+  'stock',
+  'images',
+  'videoUrl',
+  'category',
+  'subCategory',
+  'leadTimeDays',
+  'inclusions',
+  'dimensions',
+  'careInstructions',
+  'isCustomizable',
+  'customizationOptions',
+  'badges',
+  'isActive',
+] as const;
 
 interface RouteContext {
   params: { slug: string };
@@ -92,13 +118,39 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
 }
 
 export async function PUT(req: NextRequest, { params }: RouteContext) {
+  const csrfError = verifyCsrfOrigin(req);
+  if (csrfError) return csrfError;
+
   const auth = await requireAuth(req, ['admin', 'staff']);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
     const id = params.slug;
-    const updates = { ...(await req.json()) };
-    delete updates._id;
+    const rawUpdates = sanitizeMongoInput((await req.json()) || {});
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const updates: Record<string, any> = {};
+    for (const field of ALLOWED_PRODUCT_UPDATE_FIELDS) {
+      if (rawUpdates[field] !== undefined) {
+        updates[field] = rawUpdates[field];
+      }
+    }
+    if (Array.isArray(updates.images)) {
+      updates.images = updates.images
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .map((img: any) => {
+          const safeUrl = sanitizeHttpsImageUrl(img?.url);
+          if (!safeUrl) return null;
+          return {
+            url: safeUrl,
+            public_id: String(img?.public_id || 'artistic_fusion/products/custom').slice(0, 200),
+            isPrimary: Boolean(img?.isPrimary),
+          };
+        })
+        .filter(Boolean);
+    }
+    if (updates.videoUrl !== undefined) {
+      updates.videoUrl = updates.videoUrl ? sanitizeHttpsImageUrl(updates.videoUrl) : null;
+    }
 
     const connected = await connectDB();
 
@@ -149,7 +201,7 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
       }
     }
 
-    const updatedProduct = {
+    const updatedProduct: (typeof devStore.products)[number] = {
       ...devStore.products[idx],
       ...updates,
       ...(updates.price !== undefined ? { price: Number(updates.price) } : {}),
@@ -168,6 +220,9 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
 }
 
 export async function DELETE(req: NextRequest, { params }: RouteContext) {
+  const csrfError = verifyCsrfOrigin(req);
+  if (csrfError) return csrfError;
+
   const auth = await requireAuth(req, ['admin']);
   if (auth.errorResponse) return auth.errorResponse;
 

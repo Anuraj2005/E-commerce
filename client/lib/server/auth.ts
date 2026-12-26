@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import User from '@/models/User';
 import { connectDB } from './db';
 import devStore from './devMemoryStore';
+import { getJwtSecret, isProductionRuntime } from './security';
 
 export interface AuthUser {
   _id: string;
@@ -38,10 +39,9 @@ export function extractToken(req: NextRequest): string | null {
 }
 
 export async function resolveUserFromToken(token: string): Promise<AuthUser | null> {
-  const decoded = jwt.verify(
-    token,
-    process.env.JWT_SECRET || 'artistic_fusion_fallback_secret'
-  ) as JwtPayload;
+  const decoded = jwt.verify(token, getJwtSecret(), {
+    algorithms: ['HS256'],
+  }) as JwtPayload;
 
   const connected = await connectDB();
   if (connected) {
@@ -104,11 +104,14 @@ export async function requireAuth(
     }
 
     if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+      console.warn(
+        `[Security] Unauthorized role '${user.role}' attempted access to ${req.nextUrl.pathname}`
+      );
       return {
         errorResponse: NextResponse.json(
           {
             success: false,
-            message: `Role '${user.role || 'guest'}' does not have permission to access this resource.`,
+            message: 'You do not have permission to access this resource.',
           },
           { status: 403 }
         ),
@@ -130,7 +133,7 @@ export async function requireAuth(
 }
 
 export function attachAuthCookie(res: NextResponse, token: string): void {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionRuntime();
   res.cookies.set('token', token, {
     httpOnly: true,
     secure: isProd,
@@ -141,7 +144,7 @@ export function attachAuthCookie(res: NextResponse, token: string): void {
 }
 
 export function clearAuthCookie(res: NextResponse): void {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionRuntime();
   res.cookies.set('token', '', {
     httpOnly: true,
     secure: isProd,

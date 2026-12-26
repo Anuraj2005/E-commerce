@@ -21,7 +21,11 @@ import {
 } from 'recharts';
 import { AdminStats } from '@/types';
 import { apiRequest } from '@/lib/api';
-import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
+import {
+  PUSHER_ADMIN_CHANNEL,
+  subscribeToChannelEvent,
+  subscribeToRealtimeEvent,
+} from '@/lib/pusherClient';
 import { formatINR } from '@/lib/format';
 
 export default function AdminDashboardPage() {
@@ -44,8 +48,8 @@ export default function AdminDashboardPage() {
 
     const refresh = () => loadStats();
 
-    const unsubCreated = subscribeToRealtimeEvent('order:created', refresh);
-    const unsubUpdated = subscribeToRealtimeEvent('order:updated', refresh);
+    const unsubCreated = subscribeToChannelEvent(PUSHER_ADMIN_CHANNEL, 'order:created', refresh);
+    const unsubUpdated = subscribeToChannelEvent(PUSHER_ADMIN_CHANNEL, 'order:updated', refresh);
     const unsubProduct = subscribeToRealtimeEvent('product:updated', refresh);
 
     return () => {

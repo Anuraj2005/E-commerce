@@ -8,9 +8,68 @@ import { getAuthUser, requireAuth } from '@/lib/server/auth';
 import { triggerRealtimeEvent } from '@/lib/server/pusher';
 import { revalidateStorefrontPaths } from '@/lib/server/revalidate';
 import { handleApiError } from '@/lib/server/errors';
+import {
+  checkRateLimit,
+  sanitizeHttpsImageUrl,
+  sanitizeMongoInput,
+  verifyCsrfOrigin,
+} from '@/lib/server/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const ALLOWED_PRODUCT_FIELDS = [
+  'title',
+  'slug',
+  'description',
+  'price',
+  'compareAtPrice',
+  'stock',
+  'images',
+  'videoUrl',
+  'category',
+  'subCategory',
+  'leadTimeDays',
+  'inclusions',
+  'dimensions',
+  'careInstructions',
+  'isCustomizable',
+  'customizationOptions',
+  'badges',
+  'isActive',
+] as const;
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function sanitizeProductPayload(raw: Record<string, any>): Record<string, any> {
+  const clean = sanitizeMongoInput(raw || {});
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const whitelisted: Record<string, any> = {};
+  for (const field of ALLOWED_PRODUCT_FIELDS) {
+    if (clean[field] !== undefined) {
+      whitelisted[field] = clean[field];
+    }
+  }
+  if (Array.isArray(whitelisted.images)) {
+    whitelisted.images = whitelisted.images
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((img: any) => {
+        const safeUrl = sanitizeHttpsImageUrl(img?.url);
+        if (!safeUrl) return null;
+        return {
+          url: safeUrl,
+          public_id: String(img?.public_id || 'artistic_fusion/products/custom').slice(0, 200),
+          isPrimary: Boolean(img?.isPrimary),
+        };
+      })
+      .filter(Boolean);
+  }
+  if (whitelisted.videoUrl !== undefined) {
+    whitelisted.videoUrl = whitelisted.videoUrl
+      ? sanitizeHttpsImageUrl(whitelisted.videoUrl)
+      : null;
+  }
+  return whitelisted;
+}
 
 function slugify(text: string): string {
   return String(text)
@@ -21,6 +80,9 @@ function slugify(text: string): string {
 }
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(req, 'products-list', 90, 60_000);
+  if (rl.limited) return rl.response;
+
   try {
     const user = await getAuthUser(req);
     const { searchParams } = new URL(req.url);
@@ -97,7 +159,8 @@ export async function GET(req: NextRequest) {
       }
 
       if (search && search.trim()) {
-        const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const boundedSearch = search.trim().slice(0, 80);
+        const escaped = boundedSearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const regex = new RegExp(escaped, 'i');
         filter.$or = [{ title: regex }, { description: regex }, { subCategory: regex }];
       }
@@ -205,11 +268,14 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfError = verifyCsrfOrigin(req);
+  if (csrfError) return csrfError;
+
   const auth = await requireAuth(req, ['admin', 'staff']);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
-    const payload = { ...(await req.json()) };
+    const payload = sanitizeProductPayload((await req.json()) || {});
     if (!payload.title || payload.price === undefined) {
       return NextResponse.json(
         {

@@ -5,26 +5,47 @@ import { connectDB } from '@/lib/server/db';
 import devStore from '@/lib/server/devMemoryStore';
 import { attachAuthCookie } from '@/lib/server/auth';
 import { handleApiError } from '@/lib/server/errors';
+import {
+  checkRateLimit,
+  isValidEmail,
+  sanitizeMongoInput,
+  verifyCsrfOrigin,
+} from '@/lib/server/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { email, password } = body || {};
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
-    if (!email || !password) {
+export async function POST(req: NextRequest) {
+  const csrfError = verifyCsrfOrigin(req);
+  if (csrfError) return csrfError;
+
+  const rl = checkRateLimit(req, 'auth-login', 10, 60_000);
+  if (rl.limited) return rl.response;
+
+  try {
+    const body = sanitizeMongoInput((await req.json()) || {});
+    const { email, password } = body;
+
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return NextResponse.json(
         {
           success: false,
           message: 'Please provide both email and password.',
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!isValidEmail(normalizedEmail) || password.length > 128) {
+      return NextResponse.json(
+        { success: false, message: 'Invalid email or password.' },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const connected = await connectDB();
 
     if (connected) {
@@ -32,7 +53,7 @@ export async function POST(req: NextRequest) {
       if (!user) {
         return NextResponse.json(
           { success: false, message: 'Invalid email or password.' },
-          { status: 401 }
+          { status: 401, headers: NO_STORE_HEADERS }
         );
       }
 
@@ -43,15 +64,15 @@ export async function POST(req: NextRequest) {
             message:
               'This account uses Sign in with Google. Please click "Continue with Google" to sign in.',
           },
-          { status: 400 }
+          { status: 400, headers: NO_STORE_HEADERS }
         );
       }
 
-      const isMatch = await user.matchPassword(String(password));
+      const isMatch = await user.matchPassword(password);
       if (!isMatch) {
         return NextResponse.json(
           { success: false, message: 'Invalid email or password.' },
-          { status: 401 }
+          { status: 401, headers: NO_STORE_HEADERS }
         );
       }
 
@@ -59,7 +80,6 @@ export async function POST(req: NextRequest) {
       const res = NextResponse.json(
         {
           success: true,
-          token,
           user: {
             _id: String(user._id),
             name: user.name,
@@ -75,7 +95,7 @@ export async function POST(req: NextRequest) {
             },
           },
         },
-        { status: 200 }
+        { status: 200, headers: NO_STORE_HEADERS }
       );
       attachAuthCookie(res, token);
       return res;
@@ -86,15 +106,15 @@ export async function POST(req: NextRequest) {
     if (!memUser) {
       return NextResponse.json(
         { success: false, message: 'Invalid email or password.' },
-        { status: 401 }
+        { status: 401, headers: NO_STORE_HEADERS }
       );
     }
 
-    const isMatch = await bcrypt.compare(String(password), memUser.password);
+    const isMatch = await bcrypt.compare(password, memUser.password);
     if (!isMatch) {
       return NextResponse.json(
         { success: false, message: 'Invalid email or password.' },
-        { status: 401 }
+        { status: 401, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -102,10 +122,9 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json(
       {
         success: true,
-        token,
         user: devStore.sanitizeUser(memUser),
       },
-      { status: 200 }
+      { status: 200, headers: NO_STORE_HEADERS }
     );
     attachAuthCookie(res, token);
     return res;

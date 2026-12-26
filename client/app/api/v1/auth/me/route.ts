@@ -13,6 +13,6 @@ export async function GET(req: NextRequest) {
       success: true,
       user: auth.user,
     },
-    { status: 200 }
+    { status: 200, headers: { 'Cache-Control': 'no-store' } }
   );
 }

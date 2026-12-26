@@ -96,6 +96,8 @@ export default function CheckoutPage() {
   const [requestedDateISO, setRequestedDateISO] = useState<string>('');
 
   // Step 3 Payment state
+  const isPaymentSandboxEnabled =
+    process.env.NEXT_PUBLIC_ENABLE_PAYMENT_SANDBOX === 'true';
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'MOCK_ONLINE'>('COD');
   const [submitting, setSubmitting] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
@@ -419,10 +421,15 @@ export default function CheckoutPage() {
                     <input
                       type={showAuthPassword ? 'text' : 'password'}
                       required
-                      minLength={6}
+                      minLength={authTab === 'register' ? 8 : 6}
+                      maxLength={128}
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
-                      placeholder="Password (min 6 chars) *"
+                      placeholder={
+                        authTab === 'register'
+                          ? 'Password (min 8 chars) *'
+                          : 'Password *'
+                      }
                       className="w-full pr-10 text-xs border-brand-border focus:border-brand-gold focus:ring-brand-gold"
                     />
                     <button
@@ -822,36 +829,38 @@ export default function CheckoutPage() {
                   </div>
                 </label>
 
-                <label
-                  className={`flex items-start gap-3.5 p-4 border cursor-pointer transition-all ${
-                    paymentMethod === 'MOCK_ONLINE'
-                      ? 'border-brand-crimson bg-brand-blush/60'
-                      : 'border-brand-border bg-white'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    checked={paymentMethod === 'MOCK_ONLINE'}
-                    onChange={() => setPaymentMethod('MOCK_ONLINE')}
-                    className="mt-1 text-brand-crimson focus:ring-brand-gold"
-                  />
-                  <div className="flex-1 text-xs">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5 font-semibold text-brand-charcoal">
-                      <span className="flex items-center gap-2">
-                        <CreditCard className="w-4 h-4 text-brand-gold shrink-0" />
-                        <span>Instant Prepaid Sandbox (UPI / Cards / NetBanking)</span>
-                      </span>
-                      <span className="text-[10px] uppercase tracking-wider bg-brand-gold-light text-brand-charcoal px-2 py-0.5 shrink-0">
-                        Razorpay Ready
-                      </span>
+                {isPaymentSandboxEnabled && (
+                  <label
+                    className={`flex items-start gap-3.5 p-4 border cursor-pointer transition-all ${
+                      paymentMethod === 'MOCK_ONLINE'
+                        ? 'border-brand-crimson bg-brand-blush/60'
+                        : 'border-brand-border bg-white'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'MOCK_ONLINE'}
+                      onChange={() => setPaymentMethod('MOCK_ONLINE')}
+                      className="mt-1 text-brand-crimson focus:ring-brand-gold"
+                    />
+                    <div className="flex-1 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 font-semibold text-brand-charcoal">
+                        <span className="flex items-center gap-2">
+                          <CreditCard className="w-4 h-4 text-brand-gold shrink-0" />
+                          <span>Instant Prepaid Sandbox (UPI / Cards / NetBanking)</span>
+                        </span>
+                        <span className="text-[10px] uppercase tracking-wider bg-brand-gold-light text-brand-charcoal px-2 py-0.5 shrink-0">
+                          Razorpay Ready
+                        </span>
+                      </div>
+                      <p className="text-brand-muted mt-1">
+                        Simulates an instant prepaid confirmation (`PAID`) for testing order workflows
+                        prior to switching on live Razorpay keys.
+                      </p>
                     </div>
-                    <p className="text-brand-muted mt-1">
-                      Simulates an instant prepaid confirmation (`PAID`) for testing order workflows
-                      prior to switching on live Razorpay keys.
-                    </p>
-                  </div>
-                </label>
+                  </label>
+                )}
               </div>
 
               {orderError && (

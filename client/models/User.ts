@@ -1,6 +1,7 @@
 import mongoose, { Document, Model, Schema } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import jwt, { SignOptions } from 'jsonwebtoken';
+import { getJwtSecret } from '@/lib/server/security';
 
 export interface IUser extends Document {
   name: string;
@@ -96,12 +97,12 @@ userSchema.methods.matchPassword = async function (enteredPassword: string): Pro
 };
 
 userSchema.methods.getSignedJwtToken = function (): string {
-  const secret = process.env.JWT_SECRET || 'artistic_fusion_fallback_secret';
+  const secret = getJwtSecret();
   const expiresIn = (process.env.JWT_EXPIRES_IN || '7d') as SignOptions['expiresIn'];
   return jwt.sign(
     { id: this._id, role: this.role, email: this.email },
     secret,
-    { expiresIn }
+    { algorithm: 'HS256', expiresIn }
   );
 };
 

@@ -4,6 +4,11 @@ import { connectDB } from '@/lib/server/db';
 import devStore from '@/lib/server/devMemoryStore';
 import { requireAuth } from '@/lib/server/auth';
 import { handleApiError } from '@/lib/server/errors';
+import {
+  sanitizeHttpsImageUrl,
+  sanitizeMongoInput,
+  verifyCsrfOrigin,
+} from '@/lib/server/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,34 +58,43 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfError = verifyCsrfOrigin(req);
+  if (csrfError) return csrfError;
+
   const auth = await requireAuth(req, ['admin']);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
-    const body = await req.json();
-    const { name, slug, description, highlightCoverImage, displayOrder } = body || {};
+    const body = sanitizeMongoInput((await req.json()) || {});
+    const { name, slug, description, highlightCoverImage, displayOrder } = body;
+    const safeCoverUrl = sanitizeHttpsImageUrl(highlightCoverImage?.url);
 
-    if (!name || !highlightCoverImage?.url) {
+    if (!name || !safeCoverUrl) {
       return NextResponse.json(
         {
           success: false,
-          message: 'Category name and highlightCoverImage.url are required.',
+          message: 'Category name and a valid HTTPS highlightCoverImage.url are required.',
         },
         { status: 400 }
       );
     }
 
-    const finalSlug = slug ? slugify(slug) : slugify(name);
+    const cleanName = String(name).trim().slice(0, 80);
+    const finalSlug = slug ? slugify(slug) : slugify(cleanName);
+    const cleanDescription = String(description || '').trim().slice(0, 300);
+    const cleanPublicId = String(
+      highlightCoverImage?.public_id || `artistic_fusion/highlights/${finalSlug}`
+    ).slice(0, 200);
     const connected = await connectDB();
 
     if (connected) {
       const category = await Category.create({
-        name,
+        name: cleanName,
         slug: finalSlug,
-        description: description || '',
+        description: cleanDescription,
         highlightCoverImage: {
-          url: highlightCoverImage.url,
-          public_id: highlightCoverImage.public_id || `artistic_fusion/highlights/${finalSlug}`,
+          url: safeCoverUrl,
+          public_id: cleanPublicId,
         },
         displayOrder: Number(displayOrder) || 0,
         isActive: true,
@@ -92,12 +106,12 @@ export async function POST(req: NextRequest) {
     devStore.init();
     const category = {
       _id: devStore.makeId(),
-      name,
+      name: cleanName,
       slug: finalSlug,
-      description: description || '',
+      description: cleanDescription,
       highlightCoverImage: {
-        url: highlightCoverImage.url,
-        public_id: highlightCoverImage.public_id || `artistic_fusion/highlights/${finalSlug}`,
+        url: safeCoverUrl,
+        public_id: cleanPublicId,
       },
       displayOrder: Number(displayOrder) || devStore.categories.length + 1,
       isActive: true,

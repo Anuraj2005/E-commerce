@@ -1,6 +1,11 @@
 import Pusher from 'pusher';
 
-export const PUSHER_CHANNEL = 'artistic-fusion';
+export const PUSHER_PUBLIC_CHANNEL = 'artistic-fusion';
+export const PUSHER_ADMIN_CHANNEL = 'private-admin';
+
+export function getUserPrivateChannel(userId: string): string {
+  return `private-user-${userId}`;
+}
 
 declare global {
   // eslint-disable-next-line no-var
@@ -48,7 +53,6 @@ export function getPusherServer(): Pusher | null {
 }
 
 function sanitizeForPusher(payload: unknown): unknown {
-  // Strip inline base64 data URLs if any dev-preview image would blow past Pusher's 10KB event limit
   try {
     const serialized = JSON.stringify(payload, (_key, value) => {
       if (typeof value === 'string' && value.startsWith('data:image/') && value.length > 1000) {
@@ -65,21 +69,49 @@ function sanitizeForPusher(payload: unknown): unknown {
   }
 }
 
-export async function triggerRealtimeEvent(event: string, data: unknown): Promise<void> {
+async function emitOnChannel(channel: string, event: string, data: unknown): Promise<void> {
   const pusher = getPusherServer();
   if (!pusher) return;
 
   try {
     const safeData = sanitizeForPusher(data);
-    if (!safeData) {
-      await pusher.trigger(PUSHER_CHANNEL, event, { refresh: true });
-      return;
-    }
-    await pusher.trigger(PUSHER_CHANNEL, event, safeData);
+    await pusher.trigger(channel, event, safeData || { refresh: true });
   } catch (err) {
     console.warn(
-      `[Pusher] Failed to broadcast "${event}":`,
+      `[Pusher] Failed to broadcast "${event}" on "${channel}":`,
       err instanceof Error ? err.message : String(err)
     );
   }
+}
+
+/**
+ * Broadcasts public catalog events (such as active product stock/price changes)
+ * on the public storefront channel. NEVER pass customer PII or order objects here.
+ */
+export async function triggerRealtimeEvent(
+  event: 'product:updated',
+  data: unknown
+): Promise<void> {
+  await emitOnChannel(PUSHER_PUBLIC_CHANNEL, event, data);
+}
+
+/**
+ * Broadcasts sensitive order events (`order:created`, `order:updated`) strictly
+ * over authenticated private Pusher channels (`private-admin` and `private-user-<id>`)
+ * so customer PII is never exposed on a public WebSocket channel (OWASP A01).
+ */
+export async function triggerPrivateOrderEvent(
+  event: 'order:created' | 'order:updated',
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  order: Record<string, any>
+): Promise<void> {
+  const tasks: Promise<void>[] = [
+    emitOnChannel(PUSHER_ADMIN_CHANNEL, event, { order }),
+  ];
+
+  if (event === 'order:updated' && order?.user) {
+    tasks.push(emitOnChannel(getUserPrivateChannel(String(order.user)), event, { order }));
+  }
+
+  await Promise.all(tasks);
 }

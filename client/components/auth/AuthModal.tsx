@@ -166,10 +166,11 @@ export default function AuthModal() {
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
-                minLength={6}
+                minLength={tab === 'register' ? 8 : 6}
+                maxLength={128}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 6 characters"
+                placeholder={tab === 'register' ? 'Minimum 8 characters' : 'Enter your password'}
                 className="w-full pr-10 text-sm border-brand-border focus:border-brand-gold focus:ring-brand-gold"
               />
               <button

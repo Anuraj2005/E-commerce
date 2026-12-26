@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import Order from '@/models/Order';
 import Product from '@/models/Product';
@@ -6,20 +7,47 @@ import User from '@/models/User';
 import { connectDB } from '@/lib/server/db';
 import devStore from '@/lib/server/devMemoryStore';
 import { requireAuth } from '@/lib/server/auth';
-import { triggerRealtimeEvent } from '@/lib/server/pusher';
+import { triggerPrivateOrderEvent, triggerRealtimeEvent } from '@/lib/server/pusher';
 import { revalidateStorefrontPaths } from '@/lib/server/revalidate';
 import { handleApiError } from '@/lib/server/errors';
+import {
+  checkRateLimit,
+  isProductionRuntime,
+  isValidEmail,
+  sanitizeHttpsImageUrl,
+  sanitizeMongoInput,
+  verifyCsrfOrigin,
+} from '@/lib/server/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
 const FREE_SHIPPING_THRESHOLD = 1999;
 const STANDARD_SHIPPING_FEE = 99;
 const GIFT_CARD_UPSELL_FEE = 99;
 
 function generateOrderNumber(): string {
-  const randomDigits = Math.floor(100000 + Math.random() * 900000);
-  return `AF-${randomDigits}`;
+  return `AF-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+}
+
+function validateCustomerPhotos(rawPhotos: unknown): { valid: true; urls: string[] } | { valid: false } {
+  if (!Array.isArray(rawPhotos) || rawPhotos.length === 0) {
+    return { valid: true, urls: [] };
+  }
+  if (rawPhotos.length > 10) {
+    return { valid: false };
+  }
+  const urls: string[] = [];
+  for (const item of rawPhotos) {
+    const cleanUrl = sanitizeHttpsImageUrl(item);
+    if (!cleanUrl) {
+      return { valid: false };
+    }
+    urls.push(cleanUrl);
+  }
+  return { valid: true, urls };
 }
 
 export async function GET(req: NextRequest) {
@@ -43,7 +71,7 @@ export async function GET(req: NextRequest) {
           count: orders.length,
           orders,
         },
-        { status: 200 }
+        { status: 200, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -59,7 +87,7 @@ export async function GET(req: NextRequest) {
         count: orders.length,
         orders,
       },
-      { status: 200 }
+      { status: 200, headers: NO_STORE_HEADERS }
     );
   } catch (err) {
     return handleApiError(err);
@@ -67,11 +95,18 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfError = verifyCsrfOrigin(req);
+  if (csrfError) return csrfError;
+
+  const rl = checkRateLimit(req, 'orders-create', 10, 60_000);
+  if (rl.limited) return rl.response;
+
   const auth = await requireAuth(req);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
-    const body = await req.json();
+    const rawBody = await req.json();
+    const body = sanitizeMongoInput(rawBody || {});
     const {
       customer,
       shippingAddress,
@@ -82,21 +117,52 @@ export async function POST(req: NextRequest) {
       requestedDeliveryDate = '',
       estimatedDeliveryWindow = '',
       paymentMethod = 'COD',
-    } = body || {};
+    } = body;
 
-    if (!Array.isArray(items) || items.length === 0) {
+    if (!Array.isArray(items) || items.length === 0 || items.length > 30) {
       return NextResponse.json(
-        { success: false, message: 'Your shopping bag is empty.' },
-        { status: 400 }
+        {
+          success: false,
+          message:
+            !Array.isArray(items) || items.length === 0
+              ? 'Your shopping bag is empty.'
+              : 'Maximum 30 line items allowed per order.',
+        },
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
+    // OWASP A04 Business Logic Guard: Disallow unverified sandbox/mock payment in production
+    const sandboxAllowed =
+      !isProductionRuntime() || process.env.ENABLE_PAYMENT_SANDBOX === 'true';
+    if (paymentMethod !== 'COD' && !sandboxAllowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            'Simulated online payment is disabled in production. Please select Cash on Delivery (COD).',
+        },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const safePaymentMethod =
+      paymentMethod === 'MOCK_ONLINE' && sandboxAllowed ? 'MOCK_ONLINE' : 'COD';
+
+    const cleanShipping = {
+      addressLine: String(shippingAddress?.addressLine || '').trim().slice(0, 300),
+      city: String(shippingAddress?.city || '').trim().slice(0, 100),
+      district: String(shippingAddress?.district || '').trim().slice(0, 100),
+      state: String(shippingAddress?.state || '').trim().slice(0, 100),
+      pincode: String(shippingAddress?.pincode || '').trim(),
+    };
+
     if (
-      !shippingAddress?.addressLine ||
-      !shippingAddress?.city ||
-      !shippingAddress?.district ||
-      !shippingAddress?.state ||
-      !/^[1-9][0-9]{5}$/.test(String(shippingAddress?.pincode || '').trim())
+      !cleanShipping.addressLine ||
+      !cleanShipping.city ||
+      !cleanShipping.district ||
+      !cleanShipping.state ||
+      !/^[1-9][0-9]{5}$/.test(cleanShipping.pincode)
     ) {
       return NextResponse.json(
         {
@@ -104,31 +170,36 @@ export async function POST(req: NextRequest) {
           message:
             'Please provide a complete shipping address (house/street, city, district, state) and valid 6-digit Indian pincode.',
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
     const customerInfo = {
-      name: String(customer?.name || auth.user.name || '').trim(),
+      name: String(customer?.name || auth.user.name || '').trim().slice(0, 120),
       email: String(customer?.email || auth.user.email || '')
         .trim()
         .toLowerCase(),
-      phone: String(customer?.phone || auth.user.phone || '').trim(),
+      phone: String(customer?.phone || auth.user.phone || '').trim().slice(0, 20),
     };
 
-    if (!customerInfo.name || !customerInfo.email || !customerInfo.phone) {
+    if (!customerInfo.name || !isValidEmail(customerInfo.email) || !customerInfo.phone) {
       return NextResponse.json(
         {
           success: false,
-          message: 'Customer name, email, and 10-digit mobile number are required.',
+          message: 'Valid customer name, email, and 10-digit mobile number are required.',
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
+    const cleanGiftMessage = String(giftMessage || '').trim().slice(0, 300);
+    const cleanRequestedDate = String(requestedDeliveryDate || '').trim().slice(0, 120);
+    const cleanEstimatedWindow = String(estimatedDeliveryWindow || '').trim().slice(0, 120);
+
     const normalizedCoupon = String(couponCode || '')
       .trim()
-      .toUpperCase();
+      .toUpperCase()
+      .slice(0, 32);
     const connected = await connectDB();
 
     if (connected) {
@@ -138,15 +209,26 @@ export async function POST(req: NextRequest) {
       let subtotal = 0;
 
       for (const reqItem of items) {
-        const qty = Math.max(1, Number(reqItem.quantity) || 1);
-        const productDoc = await Product.findById(reqItem.product);
+        const qty = Math.min(50, Math.max(1, Math.floor(Number(reqItem.quantity) || 1)));
+        const photoCheck = validateCustomerPhotos(reqItem.customization?.customerUploadedPhotos);
+        if (!photoCheck.valid) {
+          return NextResponse.json(
+            {
+              success: false,
+              message: 'Invalid customer photo URL submitted. Only secure HTTPS uploaded images (max 10) are accepted.',
+            },
+            { status: 400, headers: NO_STORE_HEADERS }
+          );
+        }
+
+        const productDoc = await Product.findById(String(reqItem.product || ''));
         if (!productDoc || !productDoc.isActive) {
           return NextResponse.json(
             {
               success: false,
-              message: `Item "${reqItem.title || 'Selected craft'}" is no longer available.`,
+              message: `Item "${String(reqItem.title || 'Selected craft').slice(0, 80)}" is no longer available.`,
             },
-            { status: 400 }
+            { status: 400, headers: NO_STORE_HEADERS }
           );
         }
         if (productDoc.stock < qty) {
@@ -158,9 +240,12 @@ export async function POST(req: NextRequest) {
                   ? `"${productDoc.title}" just sold out.`
                   : `Only ${productDoc.stock} left in stock for "${productDoc.title}".`,
             },
-            { status: 400 }
+            { status: 400, headers: NO_STORE_HEADERS }
           );
         }
+
+        const safeLineImage =
+          sanitizeHttpsImageUrl(reqItem.image) || productDoc.images[0]?.url || '';
 
         subtotal += productDoc.price * qty;
         resolvedItems.push({
@@ -171,16 +256,12 @@ export async function POST(req: NextRequest) {
             slug: productDoc.slug,
             price: productDoc.price,
             quantity: qty,
-            image: reqItem.image || productDoc.images[0]?.url || '',
+            image: safeLineImage,
             customization: {
-              selectedTag: reqItem.customization?.selectedTag || '',
-              selectedRibbon: reqItem.customization?.selectedRibbon || '',
-              customNote: reqItem.customization?.customNote || '',
-              customerUploadedPhotos: Array.isArray(
-                reqItem.customization?.customerUploadedPhotos
-              )
-                ? reqItem.customization.customerUploadedPhotos
-                : [],
+              selectedTag: String(reqItem.customization?.selectedTag || '').trim().slice(0, 80),
+              selectedRibbon: String(reqItem.customization?.selectedRibbon || '').trim().slice(0, 80),
+              customNote: String(reqItem.customization?.customNote || '').trim().slice(0, 300),
+              customerUploadedPhotos: photoCheck.urls,
             },
           },
         });
@@ -202,7 +283,7 @@ export async function POST(req: NextRequest) {
               success: false,
               message: `Stock changed while placing order for "${entry.productDoc.title}". Please try again.`,
             },
-            { status: 409 }
+            { status: 409, headers: NO_STORE_HEADERS }
           );
         }
         updatedProducts.push(decremented);
@@ -219,19 +300,13 @@ export async function POST(req: NextRequest) {
         orderNumber: generateOrderNumber(),
         user: auth.user._id || null,
         customer: customerInfo,
-        shippingAddress: {
-          addressLine: String(shippingAddress.addressLine).trim(),
-          city: String(shippingAddress.city).trim(),
-          district: String(shippingAddress.district).trim(),
-          state: String(shippingAddress.state).trim(),
-          pincode: String(shippingAddress.pincode).trim(),
-        },
+        shippingAddress: cleanShipping,
         items: resolvedItems.map((e) => e.orderLine),
-        giftMessage: String(giftMessage || '').trim(),
+        giftMessage: cleanGiftMessage,
         addGiftCardUpsell: Boolean(addGiftCardUpsell),
         couponCode: discount > 0 ? normalizedCoupon : null,
-        requestedDeliveryDate: String(requestedDeliveryDate || '').trim(),
-        estimatedDeliveryWindow: String(estimatedDeliveryWindow || '').trim(),
+        requestedDeliveryDate: cleanRequestedDate,
+        estimatedDeliveryWindow: cleanEstimatedWindow,
         pricing: {
           subtotal,
           shippingFee,
@@ -240,23 +315,15 @@ export async function POST(req: NextRequest) {
           discount,
           total,
         },
-        paymentMethod: ['COD', 'MOCK_ONLINE', 'RAZORPAY'].includes(paymentMethod)
-          ? paymentMethod
-          : 'COD',
-        paymentStatus: paymentMethod === 'MOCK_ONLINE' ? 'PAID' : 'PENDING',
+        paymentMethod: safePaymentMethod,
+        paymentStatus: safePaymentMethod === 'MOCK_ONLINE' ? 'PAID' : 'PENDING',
         fulfillmentStatus: 'RECEIVED',
       });
 
       if (auth.user._id) {
         await User.findByIdAndUpdate(auth.user._id, {
           phone: customerInfo.phone,
-          savedAddress: {
-            addressLine: String(shippingAddress.addressLine).trim(),
-            city: String(shippingAddress.city).trim(),
-            district: String(shippingAddress.district).trim(),
-            state: String(shippingAddress.state).trim(),
-            pincode: String(shippingAddress.pincode).trim(),
-          },
+          savedAddress: cleanShipping,
         }).catch(() => null);
       }
 
@@ -265,14 +332,17 @@ export async function POST(req: NextRequest) {
         ...updatedProducts.map((p) =>
           triggerRealtimeEvent('product:updated', { action: 'UPDATE', product: p })
         ),
-        triggerRealtimeEvent('order:created', { order: plainOrder }),
+        triggerPrivateOrderEvent('order:created', plainOrder),
       ]);
       revalidateStorefrontPaths([
         '/',
         ...updatedProducts.map((p) => `/products/${p.slug}`),
       ]);
 
-      return NextResponse.json({ success: true, order: plainOrder }, { status: 201 });
+      return NextResponse.json(
+        { success: true, order: plainOrder },
+        { status: 201, headers: NO_STORE_HEADERS }
+      );
     }
 
     // Dev fallback store
@@ -282,7 +352,18 @@ export async function POST(req: NextRequest) {
     const touchedProducts: { prodIdx: number; qty: number }[] = [];
 
     for (const reqItem of items) {
-      const qty = Math.max(1, Number(reqItem.quantity) || 1);
+      const qty = Math.min(50, Math.max(1, Math.floor(Number(reqItem.quantity) || 1)));
+      const photoCheck = validateCustomerPhotos(reqItem.customization?.customerUploadedPhotos);
+      if (!photoCheck.valid) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: 'Invalid customer photo URL submitted. Only secure HTTPS uploaded images (max 10) are accepted.',
+          },
+          { status: 400, headers: NO_STORE_HEADERS }
+        );
+      }
+
       const prodIdx = devStore.products.findIndex(
         (p) => String(p._id) === String(reqItem.product) || p.slug === reqItem.slug
       );
@@ -291,9 +372,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             success: false,
-            message: `Item "${reqItem.title || 'Selected craft'}" is no longer available.`,
+            message: `Item "${String(reqItem.title || 'Selected craft').slice(0, 80)}" is no longer available.`,
           },
-          { status: 400 }
+          { status: 400, headers: NO_STORE_HEADERS }
         );
       }
 
@@ -307,7 +388,7 @@ export async function POST(req: NextRequest) {
                 ? `"${prod.title}" just sold out.`
                 : `Only ${prod.stock} left in stock for "${prod.title}".`,
           },
-          { status: 400 }
+          { status: 400, headers: NO_STORE_HEADERS }
         );
       }
 
@@ -319,14 +400,12 @@ export async function POST(req: NextRequest) {
         slug: prod.slug,
         price: prod.price,
         quantity: qty,
-        image: reqItem.image || prod.images[0]?.url || '',
+        image: sanitizeHttpsImageUrl(reqItem.image) || prod.images[0]?.url || '',
         customization: {
-          selectedTag: reqItem.customization?.selectedTag || '',
-          selectedRibbon: reqItem.customization?.selectedRibbon || '',
-          customNote: reqItem.customization?.customNote || '',
-          customerUploadedPhotos: Array.isArray(reqItem.customization?.customerUploadedPhotos)
-            ? reqItem.customization.customerUploadedPhotos
-            : [],
+          selectedTag: String(reqItem.customization?.selectedTag || '').trim().slice(0, 80),
+          selectedRibbon: String(reqItem.customization?.selectedRibbon || '').trim().slice(0, 80),
+          customNote: String(reqItem.customization?.customNote || '').trim().slice(0, 300),
+          customerUploadedPhotos: photoCheck.urls,
         },
       });
     }
@@ -353,19 +432,13 @@ export async function POST(req: NextRequest) {
       orderNumber: generateOrderNumber(),
       user: auth.user._id || null,
       customer: customerInfo,
-      shippingAddress: {
-        addressLine: String(shippingAddress.addressLine).trim(),
-        city: String(shippingAddress.city).trim(),
-        district: String(shippingAddress.district).trim(),
-        state: String(shippingAddress.state).trim(),
-        pincode: String(shippingAddress.pincode).trim(),
-      },
+      shippingAddress: cleanShipping,
       items: orderItems,
-      giftMessage: String(giftMessage || '').trim(),
+      giftMessage: cleanGiftMessage,
       addGiftCardUpsell: Boolean(addGiftCardUpsell),
       couponCode: discount > 0 ? normalizedCoupon : null,
-      requestedDeliveryDate: String(requestedDeliveryDate || '').trim(),
-      estimatedDeliveryWindow: String(estimatedDeliveryWindow || '').trim(),
+      requestedDeliveryDate: cleanRequestedDate,
+      estimatedDeliveryWindow: cleanEstimatedWindow,
       pricing: {
         subtotal,
         shippingFee,
@@ -374,10 +447,8 @@ export async function POST(req: NextRequest) {
         discount,
         total,
       },
-      paymentMethod: ['COD', 'MOCK_ONLINE', 'RAZORPAY'].includes(paymentMethod)
-        ? paymentMethod
-        : 'COD',
-      paymentStatus: paymentMethod === 'MOCK_ONLINE' ? 'PAID' : 'PENDING',
+      paymentMethod: safePaymentMethod,
+      paymentStatus: safePaymentMethod === 'MOCK_ONLINE' ? 'PAID' : 'PENDING',
       fulfillmentStatus: 'RECEIVED',
       trackingCode: null,
       createdAt: now,
@@ -398,10 +469,13 @@ export async function POST(req: NextRequest) {
       ...updatedMemProducts.map((p) =>
         triggerRealtimeEvent('product:updated', { action: 'UPDATE', product: p })
       ),
-      triggerRealtimeEvent('order:created', { order: newOrder }),
+      triggerPrivateOrderEvent('order:created', newOrder),
     ]);
 
-    return NextResponse.json({ success: true, order: newOrder }, { status: 201 });
+    return NextResponse.json(
+      { success: true, order: newOrder },
+      { status: 201, headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
     return handleApiError(err);
   }

@@ -4,7 +4,10 @@ import { useEffect, useState, useCallback } from 'react';
 import { ArrowRight, Sparkles, Image as ImageIcon, Truck, CheckCircle2, Calendar, MapPin } from 'lucide-react';
 import { FulfillmentStatus, Order } from '@/types';
 import { apiRequest } from '@/lib/api';
-import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
+import {
+  PUSHER_ADMIN_CHANNEL,
+  subscribeToChannelEvent,
+} from '@/lib/pusherClient';
 import { formatINR } from '@/lib/format';
 
 const COLUMNS: { status: FulfillmentStatus; title: string; badgeClass: string }[] = [
@@ -83,8 +86,8 @@ export default function AdminOrdersKanbanPage() {
       );
     };
 
-    const unsubCreated = subscribeToRealtimeEvent('order:created', onCreated);
-    const unsubUpdated = subscribeToRealtimeEvent('order:updated', onUpdated);
+    const unsubCreated = subscribeToChannelEvent(PUSHER_ADMIN_CHANNEL, 'order:created', onCreated);
+    const unsubUpdated = subscribeToChannelEvent(PUSHER_ADMIN_CHANNEL, 'order:updated', onUpdated);
 
     return () => {
       unsubCreated();
@@ -252,13 +255,19 @@ export default function AdminOrdersKanbanPage() {
                                         Customer Print Photos:
                                       </p>
                                       <div className="flex gap-1.5 flex-wrap">
-                                        {item.customization.customerUploadedPhotos.map(
-                                          (photoUrl, pIdx) => (
+                                        {item.customization.customerUploadedPhotos
+                                          .filter(
+                                            (photoUrl) =>
+                                              typeof photoUrl === 'string' &&
+                                              (photoUrl.startsWith('https://') ||
+                                                photoUrl.startsWith('data:image/'))
+                                          )
+                                          .map((photoUrl, pIdx) => (
                                             <a
                                               key={pIdx}
                                               href={photoUrl}
                                               target="_blank"
-                                              rel="noreferrer"
+                                              rel="noopener noreferrer"
                                               className="block w-10 h-10 border border-brand-gold overflow-hidden"
                                               title="Open full-res customer photo"
                                             >
@@ -268,8 +277,7 @@ export default function AdminOrdersKanbanPage() {
                                                 className="w-full h-full object-cover"
                                               />
                                             </a>
-                                          )
-                                        )}
+                                          ))}
                                       </div>
                                     </div>
                                   )}

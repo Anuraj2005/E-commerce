@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
           count: orders.length,
           orders,
         },
-        { status: 200 }
+        { status: 200, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 

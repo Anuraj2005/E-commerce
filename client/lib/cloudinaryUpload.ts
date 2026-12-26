@@ -43,10 +43,20 @@ function fileToCompressedDataUrl(file: File, maxDimension = 1100): Promise<strin
   });
 }
 
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
+
 export async function uploadToCloudinary(
   file: File,
   folder = 'artistic_fusion/products'
 ): Promise<CloudinaryUploadResponse> {
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    throw new Error('Only JPG, PNG, and WEBP image files are allowed.');
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('Image file size must be 8 MB or smaller.');
+  }
+
   // 1. Fetch cryptographic signature from Next.js API Route
   const sigData = await apiRequest<SignatureResponse>('/media/upload-signature', {
     method: 'POST',

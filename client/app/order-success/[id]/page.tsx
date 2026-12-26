@@ -15,7 +15,12 @@ import {
 } from 'lucide-react';
 import { Order, FulfillmentStatus } from '@/types';
 import { apiRequest } from '@/lib/api';
-import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
+import {
+  PUSHER_ADMIN_CHANNEL,
+  getUserPrivateChannel,
+  subscribeToChannelEvent,
+} from '@/lib/pusherClient';
+import { useAuthStore } from '@/store/useAuthStore';
 import { formatINR } from '@/lib/format';
 import AnimatedImage from '@/components/ui/AnimatedImage';
 
@@ -30,6 +35,7 @@ const STEPS: { status: FulfillmentStatus; label: string; icon: React.ElementType
 export default function OrderSuccessPage() {
   const params = useParams<{ id: string }>();
   const orderId = decodeURIComponent(params?.id || '');
+  const user = useAuthStore((s) => s.user);
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +55,15 @@ export default function OrderSuccessPage() {
         setLoading(false);
       });
 
+    return () => {
+      active = false;
+    };
+  }, [orderId]);
+
+  useEffect(() => {
+    if (!user?._id) return;
+    let active = true;
+
     const handleOrderUpdated = (payload: { order?: Order; refresh?: boolean }) => {
       if (payload?.refresh) {
         apiRequest<{ order: Order }>(`/orders/${orderId}`)
@@ -65,13 +80,17 @@ export default function OrderSuccessPage() {
         setOrder(payload.order);
       }
     };
-    const unsubscribe = subscribeToRealtimeEvent('order:updated', handleOrderUpdated);
+
+    const channelName = ['admin', 'staff'].includes(user.role)
+      ? PUSHER_ADMIN_CHANNEL
+      : getUserPrivateChannel(user._id);
+    const unsubscribe = subscribeToChannelEvent(channelName, 'order:updated', handleOrderUpdated);
 
     return () => {
       active = false;
       unsubscribe();
     };
-  }, [orderId]);
+  }, [orderId, user?._id, user?.role]);
 
   if (loading) {
     return (

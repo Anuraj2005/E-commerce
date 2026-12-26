@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
           success: true,
           stats: computeMetrics(orders, products, startOfToday),
         },
-        { status: 200 }
+        { status: 200, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 

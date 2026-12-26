@@ -1,16 +1,33 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { connectDB, isDbConnected } from '@/lib/server/db';
 import { isCloudinaryConfigured } from '@/lib/server/cloudinary';
 import { isPusherConfigured } from '@/lib/server/pusher';
+import { getAuthUser } from '@/lib/server/auth';
+import { isProductionRuntime } from '@/lib/server/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     await connectDB();
   } catch {
     // Allow health endpoint to report status even if DB connection fails
+  }
+
+  const user = await getAuthUser(req);
+  const canViewDiagnostics =
+    !isProductionRuntime() || Boolean(user && ['admin', 'staff'].includes(user.role));
+
+  if (!canViewDiagnostics) {
+    return NextResponse.json(
+      {
+        success: true,
+        status: 'ok',
+        timestamp: new Date().toISOString(),
+      },
+      { status: 200, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 
   const googleClientId = (
@@ -34,6 +51,6 @@ export async function GET() {
       googleAuth: isGoogleConfigured ? 'configured' : 'unconfigured',
       timestamp: new Date().toISOString(),
     },
-    { status: 200 }
+    { status: 200, headers: { 'Cache-Control': 'no-store' } }
   );
 }

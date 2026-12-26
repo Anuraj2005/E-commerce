@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt, { SignOptions } from 'jsonwebtoken';
 import crypto from 'crypto';
+import { getJwtSecret } from './security';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const seedData = require('@/seed/seedData.js') as {
   categoriesSeed: Record<string, unknown>[];
@@ -90,9 +91,13 @@ class DevMemoryStore {
   }
 
   signToken(user: AnyRecord): string {
-    const secret = process.env.JWT_SECRET || 'artistic_fusion_fallback_secret';
+    const secret = getJwtSecret();
     const expiresIn = (process.env.JWT_EXPIRES_IN || '7d') as SignOptions['expiresIn'];
-    return jwt.sign({ id: user._id, role: user.role, email: user.email }, secret, { expiresIn });
+    return jwt.sign(
+      { id: user._id, role: user.role, email: user.email },
+      secret,
+      { algorithm: 'HS256', expiresIn }
+    );
   }
 
   sanitizeUser(user?: AnyRecord | null): AnyRecord | null {

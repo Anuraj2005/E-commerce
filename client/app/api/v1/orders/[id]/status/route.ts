@@ -3,24 +3,30 @@ import Order from '@/models/Order';
 import { connectDB } from '@/lib/server/db';
 import devStore from '@/lib/server/devMemoryStore';
 import { requireAuth } from '@/lib/server/auth';
-import { triggerRealtimeEvent } from '@/lib/server/pusher';
+import { triggerPrivateOrderEvent } from '@/lib/server/pusher';
 import { handleApiError } from '@/lib/server/errors';
+import { sanitizeMongoInput, verifyCsrfOrigin } from '@/lib/server/security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
 interface RouteContext {
   params: { id: string };
 }
 
 export async function PATCH(req: NextRequest, { params }: RouteContext) {
+  const csrfError = verifyCsrfOrigin(req);
+  if (csrfError) return csrfError;
+
   const auth = await requireAuth(req, ['admin', 'staff']);
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
     const { id } = params;
-    const body = await req.json();
-    const { fulfillmentStatus, paymentStatus, trackingCode } = body || {};
+    const body = sanitizeMongoInput((await req.json()) || {});
+    const { fulfillmentStatus, paymentStatus, trackingCode } = body;
 
     const validStatuses = [
       'RECEIVED',
@@ -30,21 +36,37 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
       'DELIVERED',
       'CANCELLED',
     ];
+    const validPaymentStatuses = ['PENDING', 'PAID', 'FAILED', 'REFUNDED'];
 
     if (fulfillmentStatus && !validStatuses.includes(fulfillmentStatus)) {
       return NextResponse.json(
         {
           success: false,
-          message: `Invalid fulfillment status: ${fulfillmentStatus}`,
+          message: 'Invalid fulfillment status.',
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    if (paymentStatus && !validPaymentStatuses.includes(paymentStatus)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Invalid payment status.',
+        },
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
     const updateFields: Record<string, unknown> = {};
     if (fulfillmentStatus) updateFields.fulfillmentStatus = fulfillmentStatus;
     if (paymentStatus) updateFields.paymentStatus = paymentStatus;
-    if (trackingCode !== undefined) updateFields.trackingCode = trackingCode;
+    if (trackingCode !== undefined) {
+      updateFields.trackingCode =
+        typeof trackingCode === 'string' && trackingCode.trim()
+          ? trackingCode.trim().slice(0, 80)
+          : null;
+    }
 
     if (fulfillmentStatus === 'DELIVERED' && !paymentStatus) {
       updateFields.paymentStatus = 'PAID';
@@ -61,13 +83,16 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
       if (!updated) {
         return NextResponse.json(
           { success: false, message: 'Order not found.' },
-          { status: 404 }
+          { status: 404, headers: NO_STORE_HEADERS }
         );
       }
 
-      await triggerRealtimeEvent('order:updated', { order: updated });
+      await triggerPrivateOrderEvent('order:updated', updated);
 
-      return NextResponse.json({ success: true, order: updated }, { status: 200 });
+      return NextResponse.json(
+        { success: true, order: updated },
+        { status: 200, headers: NO_STORE_HEADERS }
+      );
     }
 
     devStore.init();
@@ -75,7 +100,10 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
       (o) => String(o._id) === String(id) || o.orderNumber === id
     );
     if (idx === -1) {
-      return NextResponse.json({ success: false, message: 'Order not found.' }, { status: 404 });
+      return NextResponse.json(
+        { success: false, message: 'Order not found.' },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
     }
 
     devStore.orders[idx] = {
@@ -85,9 +113,12 @@ export async function PATCH(req: NextRequest, { params }: RouteContext) {
     };
 
     const updatedOrder = devStore.orders[idx];
-    await triggerRealtimeEvent('order:updated', { order: updatedOrder });
+    await triggerPrivateOrderEvent('order:updated', updatedOrder);
 
-    return NextResponse.json({ success: true, order: updatedOrder }, { status: 200 });
+    return NextResponse.json(
+      { success: true, order: updatedOrder },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
     return handleApiError(err);
   }

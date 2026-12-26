@@ -1,19 +1,19 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
-const AUTH_TOKEN_KEY = 'af_auth_token';
+const LEGACY_AUTH_TOKEN_KEY = 'af_auth_token';
 
-export function getStoredToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(AUTH_TOKEN_KEY);
-}
-
-export function setStoredToken(token: string | null): void {
+/**
+ * Purges any legacy JWT stored in window.localStorage.
+ * Authentication now relies strictly on the same-origin HttpOnly; SameSite=Lax; Secure
+ * cookie so session tokens are inaccessible to client-side scripts (XSS mitigation).
+ */
+export function clearLegacyStoredToken(): void {
   if (typeof window === 'undefined') return;
-  if (token) {
-    window.localStorage.setItem(AUTH_TOKEN_KEY, token);
-  } else {
-    window.localStorage.removeItem(AUTH_TOKEN_KEY);
+  try {
+    window.localStorage.removeItem(LEGACY_AUTH_TOKEN_KEY);
+  } catch {
+    // Ignore storage access errors in restricted privacy modes
   }
 }
 
@@ -21,15 +21,12 @@ export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = getStoredToken();
+  clearLegacyStoredToken();
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
   };
-
-  if (token && !headers.Authorization) {
-    headers.Authorization = `Bearer ${token}`;
-  }
 
   const url = endpoint.startsWith('http')
     ? endpoint

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isProductionRuntime } from './security';
 
 interface MongooseErrorLike {
   statusCode?: number;
@@ -29,14 +30,16 @@ export function handleApiError(err: unknown): NextResponse {
   } else if (error.name === 'CastError') {
     statusCode = 400;
     message = 'Invalid identifier format.';
+  } else if (statusCode >= 500 && isProductionRuntime()) {
+    message = 'An unexpected server error occurred. Please try again.';
   }
 
   return NextResponse.json(
     {
       success: false,
       message,
-      ...(process.env.NODE_ENV !== 'production' && error.stack ? { stack: error.stack } : {}),
+      ...(!isProductionRuntime() && error.stack ? { stack: error.stack } : {}),
     },
-    { status: statusCode }
+    { status: statusCode, headers: { 'Cache-Control': 'no-store' } }
   );
 }

@@ -2,11 +2,10 @@
 
 import { create } from 'zustand';
 import { User, SavedAddress } from '@/types';
-import { apiRequest, getStoredToken, setStoredToken } from '@/lib/api';
+import { apiRequest, clearLegacyStoredToken } from '@/lib/api';
 
 interface AuthResponse {
   success: boolean;
-  token: string;
   user: User;
 }
 
@@ -41,16 +40,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   isAuthModalOpen: false,
 
   fetchMe: async () => {
-    const token = getStoredToken();
-    if (!token) {
-      set({ initialized: true, user: null });
-      return;
-    }
+    clearLegacyStoredToken();
     try {
       const data = await apiRequest<{ success: boolean; user: User }>('/auth/me');
       set({ user: data.user, initialized: true });
     } catch {
-      setStoredToken(null);
       set({ user: null, initialized: true });
     }
   },
@@ -62,7 +56,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         method: 'POST',
         body: JSON.stringify({ email, password }),
       });
-      setStoredToken(data.token);
       set({ user: data.user, isLoading: false, isAuthModalOpen: false, initialized: true });
       return data.user;
     } catch (err) {
@@ -78,7 +71,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         method: 'POST',
         body: JSON.stringify({ credential }),
       });
-      setStoredToken(data.token);
       set({ user: data.user, isLoading: false, isAuthModalOpen: false, initialized: true });
       return data.user;
     } catch (err) {
@@ -94,7 +86,6 @@ export const useAuthStore = create<AuthState>((set) => ({
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      setStoredToken(data.token);
       set({ user: data.user, isLoading: false, isAuthModalOpen: false, initialized: true });
       return data.user;
     } catch (err) {
@@ -109,7 +100,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       // Ignore logout network error
     }
-    setStoredToken(null);
+    clearLegacyStoredToken();
     set({ user: null });
   },
 

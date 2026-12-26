@@ -9,6 +9,8 @@ import { handleApiError } from '@/lib/server/errors';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
+
 interface RouteContext {
   params: { id: string };
 }
@@ -18,7 +20,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
   if (auth.errorResponse) return auth.errorResponse;
 
   try {
-    const { id } = params;
+    const id = String(params.id || '').trim().slice(0, 64);
     const connected = await connectDB();
 
     if (connected) {
@@ -30,7 +32,7 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
       if (!order) {
         return NextResponse.json(
           { success: false, message: 'Order not found.' },
-          { status: 404 }
+          { status: 404, headers: NO_STORE_HEADERS }
         );
       }
 
@@ -40,13 +42,17 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
         order.customer?.email === auth.user.email;
 
       if (!isAdminOrStaff && !isOwner) {
+        // Return 404 instead of 403 to prevent order ID enumeration (OWASP A01 IDOR)
         return NextResponse.json(
-          { success: false, message: 'You are not authorized to view this order.' },
-          { status: 403 }
+          { success: false, message: 'Order not found.' },
+          { status: 404, headers: NO_STORE_HEADERS }
         );
       }
 
-      return NextResponse.json({ success: true, order }, { status: 200 });
+      return NextResponse.json(
+        { success: true, order },
+        { status: 200, headers: NO_STORE_HEADERS }
+      );
     }
 
     devStore.init();
@@ -54,7 +60,10 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
       (o) => String(o._id) === String(id) || o.orderNumber === id.toUpperCase()
     );
     if (!order) {
-      return NextResponse.json({ success: false, message: 'Order not found.' }, { status: 404 });
+      return NextResponse.json(
+        { success: false, message: 'Order not found.' },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
     }
 
     const isAdminOrStaff = ['admin', 'staff'].includes(auth.user.role);
@@ -64,12 +73,15 @@ export async function GET(req: NextRequest, { params }: RouteContext) {
 
     if (!isAdminOrStaff && !isOwner) {
       return NextResponse.json(
-        { success: false, message: 'You are not authorized to view this order.' },
-        { status: 403 }
+        { success: false, message: 'Order not found.' },
+        { status: 404, headers: NO_STORE_HEADERS }
       );
     }
 
-    return NextResponse.json({ success: true, order }, { status: 200 });
+    return NextResponse.json(
+      { success: true, order },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
     return handleApiError(err);
   }
