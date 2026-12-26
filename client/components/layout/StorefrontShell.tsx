@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { MotionConfig } from 'framer-motion';
 import AnnouncementBar from '@/components/layout/AnnouncementBar';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -47,15 +48,16 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
 
   if (isAdminRoute) {
     return (
-      <>
+      <MotionConfig reducedMotion="user">
         {children}
         <AuthModal />
-      </>
+      </MotionConfig>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col">
       {/* Fixed Top Storefront Header (Mobile & Desktop) */}
       <div
         ref={headerStackRef}
@@ -79,6 +81,7 @@ export default function StorefrontShell({ children }: { children: React.ReactNod
       <MobileBottomNav />
       <CartDrawer />
       <AuthModal />
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

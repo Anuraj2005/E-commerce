@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
 import { SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '@/components/product/ProductCard';
 import { useCatalogStore } from '@/store/useCatalogStore';
@@ -276,41 +277,51 @@ function CollectionContent() {
       </div>
 
       {/* Mobile Filter Drawer */}
-      {mobileFilterOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-            onClick={() => setMobileFilterOpen(false)}
-          />
-          <div
-            style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 0px))' }}
-            className="relative w-80 max-w-[85vw] bg-white h-[100dvh] z-10 p-6 overflow-y-auto flex flex-col justify-between shadow-2xl"
-          >
-            <div>
-              <div className="flex items-center justify-between pb-4 mb-5 border-b border-brand-border">
-                <span className="font-serif uppercase tracking-widest text-sm font-semibold">
-                  Filter Crafts
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMobileFilterOpen(false)}
-                  className="p-1 text-brand-muted"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              {FilterControls}
-            </div>
-            <button
-              type="button"
+      <AnimatePresence>
+        {mobileFilterOpen && (
+          <div className="fixed inset-0 z-[60] lg:hidden flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 bg-black/50 backdrop-blur-xs"
               onClick={() => setMobileFilterOpen(false)}
-              className="mt-6 w-full py-3 bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-widest"
+            />
+            <motion.div
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'tween', duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom, 0px))' }}
+              className="relative w-80 max-w-[85vw] bg-white h-[100dvh] z-10 p-6 overflow-y-auto flex flex-col justify-between shadow-2xl"
             >
-              Show {filteredProducts.length} Results
-            </button>
+              <div>
+                <div className="flex items-center justify-between pb-4 mb-5 border-b border-brand-border">
+                  <span className="font-serif uppercase tracking-widest text-sm font-semibold">
+                    Filter Crafts
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileFilterOpen(false)}
+                    className="btn-press p-1 text-brand-muted"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                {FilterControls}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="btn-luxury mt-6 w-full py-3 bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-widest"
+              >
+                Show {filteredProducts.length} Results
+              </button>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
     </div>
   );
 }

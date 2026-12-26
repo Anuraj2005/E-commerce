@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
+import AnimatedImage from '@/components/ui/AnimatedImage';
 import {
   useCartStore,
   FREE_SHIPPING_MILESTONE,
@@ -443,7 +444,7 @@ export default function CheckoutPage() {
                     <button
                       type="submit"
                       disabled={authLoading}
-                      className="px-6 py-2.5 bg-brand-crimson hover:bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-widest transition-colors"
+                      className="btn-luxury px-6 py-2.5 bg-brand-crimson hover:bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-widest"
                     >
                       {authLoading
                         ? 'Verifying...'
@@ -862,7 +863,7 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 disabled={!user || submitting}
-                className="w-full px-4 py-4 bg-brand-crimson hover:bg-brand-charcoal text-white text-[11px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest transition-colors disabled:opacity-40 flex items-center justify-center gap-2 shadow-md text-center leading-snug"
+                className="btn-luxury w-full px-4 py-4 bg-brand-crimson hover:bg-brand-charcoal text-white text-[11px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest disabled:opacity-40 flex items-center justify-center gap-2 shadow-md text-center leading-snug"
               >
                 <Lock className="w-4 h-4 shrink-0" />
                 <span>
@@ -888,11 +889,14 @@ export default function CheckoutPage() {
             <div className="divide-y divide-brand-border max-h-72 overflow-y-auto pr-1">
               {items.map((item) => (
                 <div key={item.cartLineId} className="py-3 first:pt-0 flex gap-3">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    className="w-14 h-16 object-cover border border-brand-border shrink-0"
-                  />
+                  <div className="w-14 h-16 border border-brand-border shrink-0 overflow-hidden">
+                    <AnimatedImage
+                      src={item.image}
+                      alt={item.title}
+                      optimizeWidth={160}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                   <div className="flex-1 min-w-0 text-xs">
                     <p className="font-medium text-brand-charcoal truncate">{item.title}</p>
                     <p className="text-brand-muted mt-0.5">Qty: {item.quantity}</p>

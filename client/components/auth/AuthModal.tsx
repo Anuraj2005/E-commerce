@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { X, Sparkles, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import GoogleSignInButton from './GoogleSignInButton';
@@ -20,8 +21,6 @@ export default function AuthModal() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -37,14 +36,24 @@ export default function AuthModal() {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
-      onClick={closeAuthModal}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="bg-white w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-sm shadow-2xl border border-brand-border"
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[60] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          onClick={closeAuthModal}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-sm shadow-2xl border border-brand-border"
+          >
         {/* Header */}
         <div className="relative bg-brand-blush px-6 py-5 text-center border-b border-brand-border">
           <div className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-brand-gold/50 text-brand-gold mb-2">
@@ -178,7 +187,7 @@ export default function AuthModal() {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-3.5 bg-brand-charcoal text-white hover:bg-brand-gold text-xs font-semibold uppercase tracking-widest transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className="btn-luxury w-full py-3.5 bg-brand-charcoal text-white hover:bg-brand-gold text-xs font-semibold uppercase tracking-widest disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>
@@ -195,7 +204,9 @@ export default function AuthModal() {
             onError={(msg) => setError(msg)}
           />
         </form>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

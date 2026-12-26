@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Search,
   Heart,
@@ -21,6 +22,7 @@ import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { formatINR } from '@/lib/format';
+import AnimatedImage from '@/components/ui/AnimatedImage';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -140,7 +142,7 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Search crafts"
-                className="md:hidden p-1.5 sm:p-2 text-brand-charcoal hover:text-brand-gold transition-colors"
+                className="btn-press md:hidden p-1.5 sm:p-2 text-brand-charcoal hover:text-brand-gold transition-colors"
               >
                 <Search className="w-[19px] h-[19px] sm:w-5 sm:h-5" />
               </button>
@@ -150,13 +152,19 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setWishlistOpen(true)}
                 aria-label="Saved wishlist"
-                className="relative p-1.5 sm:p-2 text-brand-charcoal hover:text-brand-crimson transition-colors"
+                className="btn-press relative p-1.5 sm:p-2 text-brand-charcoal hover:text-brand-crimson transition-colors"
               >
                 <Heart className="w-[19px] h-[19px] sm:w-5 sm:h-5" />
                 {wishlistIds.length > 0 && (
-                  <span className="absolute top-0.5 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-brand-petal text-brand-charcoal text-[9px] font-bold flex items-center justify-center">
+                  <motion.span
+                    key={wishlistIds.length}
+                    initial={{ scale: 0.6 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+                    className="absolute top-0.5 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-brand-petal text-brand-charcoal text-[9px] font-bold flex items-center justify-center"
+                  >
                     {wishlistIds.length}
-                  </span>
+                  </motion.span>
                 )}
               </button>
 
@@ -236,12 +244,18 @@ export default function Navbar() {
                 type="button"
                 onClick={openDrawer}
                 aria-label="Open shopping bag"
-                className="relative p-1.5 sm:p-2 text-brand-charcoal hover:text-brand-gold transition-colors"
+                className="btn-press relative p-1.5 sm:p-2 text-brand-charcoal hover:text-brand-gold transition-colors"
               >
                 <ShoppingBag className="w-[19px] h-[19px] sm:w-5 sm:h-5" />
-                <span className="absolute top-0.5 right-0 min-w-[17px] h-[17px] px-1 rounded-full bg-brand-crimson text-white text-[9px] sm:text-[10px] font-bold flex items-center justify-center">
+                <motion.span
+                  key={cartCount}
+                  initial={{ scale: 0.65 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+                  className="absolute top-0.5 right-0 min-w-[17px] h-[17px] px-1 rounded-full bg-brand-crimson text-white text-[9px] sm:text-[10px] font-bold flex items-center justify-center"
+                >
                   {cartCount}
-                </span>
+                </motion.span>
               </button>
             </div>
           </div>
@@ -387,17 +401,26 @@ export default function Navbar() {
 
       {/* Mobile Drawer Navigation (Portaled outside z-40 fixed header stacking context) */}
       {mounted &&
-        mobileMenuOpen &&
         createPortal(
-          <div className="fixed inset-0 z-[60] md:hidden flex">
-            <div
-              className="fixed inset-0 bg-black/45 backdrop-blur-xs"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <div
-              style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-              className="relative w-80 max-w-[85vw] bg-brand-canvas h-full shadow-2xl flex flex-col justify-between z-10 overflow-y-auto"
-            >
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <div className="fixed inset-0 z-[60] md:hidden flex">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.22 }}
+                  className="fixed inset-0 bg-black/45 backdrop-blur-xs"
+                  onClick={() => setMobileMenuOpen(false)}
+                />
+                <motion.div
+                  initial={{ x: '-100%' }}
+                  animate={{ x: 0 }}
+                  exit={{ x: '-100%' }}
+                  transition={{ type: 'tween', duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+                  className="relative w-80 max-w-[85vw] bg-brand-canvas h-[100dvh] shadow-2xl flex flex-col justify-between z-10 overflow-y-auto"
+                >
             <div>
               <div className="flex items-center justify-between px-5 py-4 border-b border-brand-border bg-brand-blush">
                 <div>
@@ -516,23 +539,34 @@ export default function Navbar() {
                 </button>
               )}
             </div>
-          </div>
-          </div>,
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 
       {/* Search Modal Overlay (Portaled above fixed header & bottom nav) */}
       {mounted &&
-        searchOpen &&
         createPortal(
-          <div
-            className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-start justify-center pt-10 sm:pt-20 px-3 sm:px-4"
-            onClick={() => setSearchOpen(false)}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white w-full max-w-2xl rounded-sm shadow-2xl border border-brand-border overflow-hidden"
-            >
+          <AnimatePresence>
+            {searchOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-start justify-center pt-10 sm:pt-20 px-3 sm:px-4"
+                onClick={() => setSearchOpen(false)}
+              >
+                <motion.div
+                  initial={{ opacity: 0, y: -12, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white w-full max-w-2xl rounded-sm shadow-2xl border border-brand-border overflow-hidden"
+                >
             <div className="flex items-center px-5 py-4 border-b border-brand-border gap-3">
               <Search className="w-5 h-5 text-brand-gold shrink-0" />
               <input
@@ -568,11 +602,14 @@ export default function Navbar() {
                       onClick={() => setSearchOpen(false)}
                       className="flex items-center gap-4 py-3 hover:bg-brand-blush/60 px-2 transition-colors rounded-sm"
                     >
-                      <img
-                        src={prod.images[0]?.url}
-                        alt={prod.title}
-                        className="w-14 h-16 object-cover rounded-xs border border-brand-border shrink-0"
-                      />
+                      <div className="w-14 h-16 rounded-xs border border-brand-border shrink-0 overflow-hidden">
+                        <AnimatedImage
+                          src={prod.images[0]?.url}
+                          alt={prod.title}
+                          optimizeWidth={160}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-brand-gold uppercase tracking-wider">
                           {prod.subCategory}
@@ -591,23 +628,34 @@ export default function Navbar() {
                 </div>
               )}
             </div>
-          </div>
-          </div>,
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
 
       {/* Wishlist Quick Drawer / Modal (Portaled above fixed header & bottom nav) */}
       {mounted &&
-        wishlistOpen &&
         createPortal(
-          <div
-            className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
-            onClick={() => setWishlistOpen(false)}
-          >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white w-full max-w-lg rounded-sm shadow-2xl border border-brand-border overflow-hidden max-h-[85dvh] flex flex-col"
-            >
+          <AnimatePresence>
+            {wishlistOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+                onClick={() => setWishlistOpen(false)}
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-white w-full max-w-lg rounded-sm shadow-2xl border border-brand-border overflow-hidden max-h-[85dvh] flex flex-col"
+                >
             <div className="flex items-center justify-between px-5 py-4 border-b border-brand-border bg-brand-blush">
               <div className="flex items-center gap-2">
                 <Heart className="w-4 h-4 text-brand-crimson fill-brand-crimson" />
@@ -640,11 +688,13 @@ export default function Navbar() {
                       <Link
                         href={`/products/${prod.slug}`}
                         onClick={() => setWishlistOpen(false)}
+                        className="w-16 h-20 border border-brand-border shrink-0 overflow-hidden block"
                       >
-                        <img
+                        <AnimatedImage
                           src={prod.images[0]?.url}
                           alt={prod.title}
-                          className="w-16 h-20 object-cover border border-brand-border"
+                          optimizeWidth={160}
+                          className="w-full h-full object-cover"
                         />
                       </Link>
                       <div className="flex-1 min-w-0">
@@ -684,8 +734,10 @@ export default function Navbar() {
                 </div>
               )}
             </div>
-          </div>
-          </div>,
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
     </>

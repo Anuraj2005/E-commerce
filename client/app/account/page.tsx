@@ -153,10 +153,10 @@ export default function AccountPage() {
                   </div>
                   <Link
                     href={`/order-success/${order.orderNumber}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand-charcoal hover:bg-brand-gold text-white text-xs font-semibold uppercase tracking-wider transition-colors"
+                    className="btn-luxury group inline-flex items-center gap-1.5 px-4 py-2 bg-brand-charcoal hover:bg-brand-gold text-white text-xs font-semibold uppercase tracking-wider"
                   >
                     <span>Track Status</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                   </Link>
                 </div>
               </div>

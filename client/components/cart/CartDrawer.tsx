@@ -21,6 +21,7 @@ import {
   STANDARD_DELIVERY_FEE,
 } from '@/store/useCartStore';
 import { formatINR } from '@/lib/format';
+import AnimatedImage from '@/components/ui/AnimatedImage';
 
 export default function CartDrawer() {
   const router = useRouter();
@@ -147,7 +148,7 @@ export default function CartDrawer() {
                   <Link
                     href="/collections/all"
                     onClick={closeDrawer}
-                    className="px-7 py-3 bg-brand-charcoal text-white hover:bg-brand-gold text-xs font-semibold uppercase tracking-widest transition-colors"
+                    className="btn-luxury px-7 py-3 bg-brand-charcoal text-white hover:bg-brand-gold text-xs font-semibold uppercase tracking-widest"
                   >
                     Explore Hampers & Keepsakes
                   </Link>
@@ -160,12 +161,13 @@ export default function CartDrawer() {
                         <Link
                           href={`/products/${item.slug}`}
                           onClick={closeDrawer}
-                          className="shrink-0"
+                          className="shrink-0 w-[70px] h-[84px] border border-brand-border overflow-hidden block"
                         >
-                          <img
+                          <AnimatedImage
                             src={item.image}
                             alt={item.title}
-                            className="w-[70px] h-[84px] object-cover border border-brand-border"
+                            optimizeWidth={180}
+                            className="w-full h-full object-cover"
                           />
                         </Link>
 
@@ -325,7 +327,7 @@ export default function CartDrawer() {
                 <button
                   type="button"
                   onClick={handleProceedToCheckout}
-                  className="w-full py-3.5 bg-brand-charcoal hover:bg-brand-crimson text-white text-xs font-semibold uppercase tracking-widest transition-colors shadow-md"
+                  className="btn-luxury w-full py-3.5 bg-brand-charcoal hover:bg-brand-crimson text-white text-xs font-semibold uppercase tracking-widest shadow-md"
                 >
                   Proceed to Checkout
                 </button>

@@ -8,6 +8,7 @@ import {
   STANDARD_DELIVERY_FEE,
 } from '@/store/useCartStore';
 import { formatINR } from '@/lib/format';
+import AnimatedImage from '@/components/ui/AnimatedImage';
 
 export default function CartPage() {
   const items = useCartStore((s) => s.items);
@@ -54,11 +55,15 @@ export default function CartPage() {
           <div className="bg-white border border-brand-border divide-y divide-brand-border">
             {items.map((item) => (
               <div key={item.cartLineId} className="p-5 flex gap-4 sm:gap-6">
-                <Link href={`/products/${item.slug}`} className="shrink-0">
-                  <img
+                <Link
+                  href={`/products/${item.slug}`}
+                  className="shrink-0 w-20 h-24 sm:w-24 sm:h-28 border border-brand-border overflow-hidden block"
+                >
+                  <AnimatedImage
                     src={item.image}
                     alt={item.title}
-                    className="w-20 h-24 sm:w-24 sm:h-28 object-cover border border-brand-border"
+                    optimizeWidth={220}
+                    className="w-full h-full object-cover"
                   />
                 </Link>
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
@@ -169,10 +174,10 @@ export default function CartPage() {
 
             <Link
               href="/checkout"
-              className="w-full py-3.5 bg-brand-charcoal hover:bg-brand-crimson text-white text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-2 transition-colors"
+              className="btn-luxury group w-full py-3.5 bg-brand-charcoal hover:bg-brand-crimson text-white text-xs font-semibold uppercase tracking-widest flex items-center justify-center gap-2"
             >
               <span>Proceed to Checkout</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
           </div>
         </div>

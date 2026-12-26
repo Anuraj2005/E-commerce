@@ -17,6 +17,7 @@ import { Order, FulfillmentStatus } from '@/types';
 import { apiRequest } from '@/lib/api';
 import { subscribeToRealtimeEvent } from '@/lib/pusherClient';
 import { formatINR } from '@/lib/format';
+import AnimatedImage from '@/components/ui/AnimatedImage';
 
 const STEPS: { status: FulfillmentStatus; label: string; icon: React.ElementType }[] = [
   { status: 'RECEIVED', label: 'Order Received', icon: CheckCircle2 },
@@ -212,11 +213,14 @@ export default function OrderSuccessPage() {
           <div className="divide-y divide-brand-border">
             {order.items.map((item, idx) => (
               <div key={idx} className="py-3 first:pt-0 flex gap-3.5">
-                <img
-                  src={item.image}
-                  alt={item.title}
-                  className="w-16 h-20 object-cover border border-brand-border shrink-0"
-                />
+                <div className="w-16 h-20 border border-brand-border shrink-0 overflow-hidden">
+                  <AnimatedImage
+                    src={item.image}
+                    alt={item.title}
+                    optimizeWidth={180}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
                 <div className="flex-1 text-xs space-y-1">
                   <p className="font-semibold text-brand-charcoal">{item.title}</p>
                   <p className="text-brand-muted">

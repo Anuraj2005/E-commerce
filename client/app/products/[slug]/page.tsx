@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Star,
   Heart,
@@ -26,6 +27,7 @@ import { uploadToCloudinary } from '@/lib/cloudinaryUpload';
 import { useCartStore } from '@/store/useCartStore';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import ProductCard from '@/components/product/ProductCard';
+import AnimatedImage from '@/components/ui/AnimatedImage';
 
 export default function ProductDetailPage() {
   const params = useParams<{ slug: string }>();
@@ -270,13 +272,20 @@ export default function ProductDetailPage() {
               <button
                 type="button"
                 onClick={() => toggleWishlist(product._id)}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-white border border-brand-border text-xs font-medium text-brand-charcoal hover:border-brand-crimson shrink-0"
+                className="btn-press inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-white border border-brand-border text-xs font-medium text-brand-charcoal hover:border-brand-crimson shrink-0"
               >
-                <Heart
-                  className={`w-4 h-4 ${
-                    isWishlisted ? 'text-brand-crimson fill-brand-crimson' : 'text-brand-charcoal'
-                  }`}
-                />
+                <motion.span
+                  key={isWishlisted ? 'saved' : 'unsaved'}
+                  initial={{ scale: 0.7 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+                >
+                  <Heart
+                    className={`w-4 h-4 ${
+                      isWishlisted ? 'text-brand-crimson fill-brand-crimson' : 'text-brand-charcoal'
+                    }`}
+                  />
+                </motion.span>
                 <span>{isWishlisted ? 'Saved' : 'Save'}</span>
               </button>
             </div>
@@ -284,51 +293,68 @@ export default function ProductDetailPage() {
             {mediaTab === 'photos' ? (
               <div className="flex flex-col-reverse sm:flex-row gap-3">
                 {/* Vertical Thumbnail Strip */}
-                <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:w-20 shrink-0">
+                <div className="flex sm:flex-col gap-2.5 overflow-x-auto no-scrollbar sm:w-20 shrink-0">
                   {product.images.map((img, idx) => (
                     <button
                       key={img.public_id + idx}
                       type="button"
                       onClick={() => setActiveImageIdx(idx)}
-                      className={`relative w-16 h-20 sm:w-20 sm:h-24 shrink-0 overflow-hidden border-2 transition-all ${
+                      className={`btn-press relative w-16 h-20 sm:w-20 sm:h-24 shrink-0 overflow-hidden border-2 transition-all ${
                         activeImageIdx === idx
                           ? 'border-brand-crimson shadow-sm'
                           : 'border-brand-border opacity-70 hover:opacity-100'
                       }`}
                     >
-                      <img
+                      <AnimatedImage
                         src={img.url}
                         alt={`${product.title} angle ${idx + 1}`}
+                        optimizeWidth={200}
                         className="w-full h-full object-cover"
                       />
                     </button>
                   ))}
                 </div>
 
-                {/* Primary 4:5 Hero Frame */}
-                <div className="relative flex-1 aspect-product bg-white border border-brand-border overflow-hidden">
-                  <img
-                    src={product.images[activeImageIdx]?.url || product.images[0]?.url}
-                    alt={product.title}
-                    className="w-full h-full object-cover"
-                  />
+                {/* Primary 4:5 Hero Frame with Smooth Crossfade & Subtle Hover Zoom */}
+                <div className="group relative flex-1 aspect-product bg-white border border-brand-border overflow-hidden">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeImageIdx}
+                      initial={{ opacity: 0.25, scale: 1.02 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0.25 }}
+                      transition={{ duration: 0.35, ease: 'easeOut' }}
+                      className="w-full h-full"
+                    >
+                      <AnimatedImage
+                        src={product.images[activeImageIdx]?.url || product.images[0]?.url}
+                        alt={product.title}
+                        optimizeWidth={960}
+                        priority
+                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                      />
+                    </motion.div>
+                  </AnimatePresence>
                   {topBadge && (
-                    <span className="absolute top-3 left-3 px-3 py-1 bg-brand-crimson text-white text-[10px] font-semibold uppercase tracking-widest">
+                    <span className="absolute top-3 left-3 z-10 px-3 py-1 bg-brand-crimson text-white text-[10px] font-semibold uppercase tracking-widest">
                       {topBadge}
                     </span>
                   )}
-                  <div className="absolute bottom-3 right-3 px-3 py-1 bg-white/90 backdrop-blur-xs text-[11px] text-brand-charcoal border border-brand-border">
+                  <div className="absolute bottom-3 right-3 z-10 px-3 py-1 bg-white/90 backdrop-blur-xs text-[11px] text-brand-charcoal border border-brand-border">
                     {activeImageIdx === 0 ? 'Exterior Ribbon View' : 'Unboxed Interior View'}
                   </div>
                 </div>
               </div>
             ) : (
               <div className="relative aspect-product bg-brand-charcoal border border-brand-border overflow-hidden flex flex-col items-center justify-center text-white p-8 text-center">
-                <img
-                  src={product.images[1]?.url || product.images[0]?.url}
-                  alt={product.title}
-                  className="absolute inset-0 w-full h-full object-cover opacity-40 scale-105"
-                />
+                <div className="absolute inset-0">
+                  <AnimatedImage
+                    src={product.images[1]?.url || product.images[0]?.url}
+                    alt={product.title}
+                    optimizeWidth={960}
+                    className="w-full h-full object-cover opacity-40 scale-105"
+                  />
+                </div>
                 <div className="relative z-10 max-w-md space-y-4">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-crimson text-white text-[10px] uppercase tracking-widest font-semibold">
                     <Sparkles className="w-3.5 h-3.5" /> Studio Craft Preview
@@ -606,7 +632,7 @@ export default function ProductDetailPage() {
                     type="button"
                     disabled={isSoldOut || isUploadingPhoto}
                     onClick={() => handleAddToCart(false)}
-                    className="flex-1 min-w-0 h-12 px-3 bg-brand-charcoal hover:bg-brand-gold text-white text-[11px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-1.5 sm:gap-2 transition-colors disabled:opacity-40 whitespace-nowrap"
+                    className="btn-luxury flex-1 min-w-0 h-12 px-3 bg-brand-charcoal hover:bg-brand-gold text-white text-[11px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-40 whitespace-nowrap"
                   >
                     <ShoppingBag className="w-4 h-4 shrink-0" />
                     <span className="truncate">
@@ -620,7 +646,7 @@ export default function ProductDetailPage() {
                     type="button"
                     disabled={isUploadingPhoto}
                     onClick={() => handleAddToCart(true)}
-                    className="w-full min-h-[44px] px-3 py-2.5 bg-brand-crimson hover:bg-brand-charcoal text-white text-[11px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest transition-colors"
+                    className="btn-luxury w-full min-h-[44px] px-3 py-2.5 bg-brand-crimson hover:bg-brand-charcoal text-white text-[11px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest"
                   >
                     Buy It Now · Cash on Delivery Available
                   </button>
@@ -645,7 +671,7 @@ export default function ProductDetailPage() {
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-wider hover:bg-brand-gold transition-colors shrink-0"
+                    className="btn-luxury px-4 py-2 bg-brand-charcoal text-white text-xs font-semibold uppercase tracking-wider hover:bg-brand-gold shrink-0"
                   >
                     Check
                   </button>
@@ -689,13 +715,21 @@ export default function ProductDetailPage() {
                       }`}
                     />
                   </button>
-                  {openAccordion === 'inclusions' && (
-                    <ul className="pb-4 space-y-1.5 text-xs text-brand-muted list-disc pl-5">
-                      {(product.inclusions || []).map((inc, idx) => (
-                        <li key={idx}>{inc}</li>
-                      ))}
-                    </ul>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {openAccordion === 'inclusions' && (
+                      <motion.ul
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden pb-4 space-y-1.5 text-xs text-brand-muted list-disc pl-5"
+                      >
+                        {(product.inclusions || []).map((inc, idx) => (
+                          <li key={idx}>{inc}</li>
+                        ))}
+                      </motion.ul>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 {/* 2. Dimensions & Care Instructions */}
@@ -709,25 +743,33 @@ export default function ProductDetailPage() {
                   >
                     <span>Dimensions & Care Instructions</span>
                     <ChevronDown
-                      className={`w-4 h-4 transition-transform ${
+                      className={`w-4 h-4 transition-transform duration-200 ${
                         openAccordion === 'dimensions' ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
-                  {openAccordion === 'dimensions' && (
-                    <div className="pb-4 space-y-2 text-xs text-brand-muted leading-relaxed">
-                      <p>
-                        <strong className="text-brand-charcoal">Dimensions:</strong>{' '}
-                        {product.dimensions ||
-                          '28 cm × 24 cm × 12 cm · Protective multi-layer transit cushioning'}
-                      </p>
-                      <p>
-                        <strong className="text-brand-charcoal">Studio Care:</strong>{' '}
-                        {product.careInstructions ||
-                          'Keep away from direct moisture and harsh sunlight. Wipe gently with a soft dry cloth.'}
-                      </p>
-                    </div>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {openAccordion === 'dimensions' && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden pb-4 space-y-2 text-xs text-brand-muted leading-relaxed"
+                      >
+                        <p>
+                          <strong className="text-brand-charcoal">Dimensions:</strong>{' '}
+                          {product.dimensions ||
+                            '28 cm × 24 cm × 12 cm · Protective multi-layer transit cushioning'}
+                        </p>
+                        <p>
+                          <strong className="text-brand-charcoal">Studio Care:</strong>{' '}
+                          {product.careInstructions ||
+                            'Keep away from direct moisture and harsh sunlight. Wipe gently with a soft dry cloth.'}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 {/* 3. Shipping & Damage-Free Guarantee */}
@@ -741,18 +783,26 @@ export default function ProductDetailPage() {
                   >
                     <span>Shipping & Damage-Free Guarantee</span>
                     <ChevronDown
-                      className={`w-4 h-4 transition-transform ${
+                      className={`w-4 h-4 transition-transform duration-200 ${
                         openAccordion === 'shipping' ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
-                  {openAccordion === 'shipping' && (
-                    <p className="pb-4 text-xs text-brand-muted leading-relaxed">
-                      Every Artistic Fusion creation is packed inside a 5-ply corrugated outer
-                      carton with honeycomb bubble wrap so satin bows, frames, and keepsake corners
-                      arrive pristine. Complimentary replacement if transit damage occurs.
-                    </p>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {openAccordion === 'shipping' && (
+                      <motion.p
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden pb-4 text-xs text-brand-muted leading-relaxed"
+                      >
+                        Every Artistic Fusion creation is packed inside a 5-ply corrugated outer
+                        carton with honeycomb bubble wrap so satin bows, frames, and keepsake corners
+                        arrive pristine. Complimentary replacement if transit damage occurs.
+                      </motion.p>
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
             </div>

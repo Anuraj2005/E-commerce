@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { Home, Grid, ShoppingBag, User as UserIcon } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -29,7 +30,7 @@ export default function MobileBottomNav() {
       <div className="grid grid-cols-4 h-16">
         <Link
           href="/"
-          className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-wider transition-colors ${
+          className={`btn-press flex flex-col items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-wider transition-colors ${
             pathname === '/' ? 'text-brand-crimson font-semibold' : 'text-brand-muted'
           }`}
         >
@@ -39,7 +40,7 @@ export default function MobileBottomNav() {
 
         <Link
           href="/collections/all"
-          className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-wider transition-colors ${
+          className={`btn-press flex flex-col items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-wider transition-colors ${
             pathname?.startsWith('/collections')
               ? 'text-brand-crimson font-semibold'
               : 'text-brand-muted'
@@ -52,14 +53,20 @@ export default function MobileBottomNav() {
         <button
           type="button"
           onClick={openDrawer}
-          className="relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-wider text-brand-muted hover:text-brand-charcoal transition-colors"
+          className="btn-press relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-wider text-brand-muted hover:text-brand-charcoal transition-colors"
         >
           <div className="relative">
             <ShoppingBag className="w-5 h-5" />
             {cartCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-brand-crimson text-white text-[9px] font-bold flex items-center justify-center">
+              <motion.span
+                key={cartCount}
+                initial={{ scale: 0.6 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+                className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-brand-crimson text-white text-[9px] font-bold flex items-center justify-center"
+              >
                 {cartCount}
-              </span>
+              </motion.span>
             )}
           </div>
           <span>Bag</span>
@@ -74,7 +81,7 @@ export default function MobileBottomNav() {
               openAuthModal();
             }
           }}
-          className={`flex flex-col items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-wider transition-colors ${
+          className={`btn-press flex flex-col items-center justify-center gap-1 text-[10px] font-medium uppercase tracking-wider transition-colors ${
             pathname?.startsWith('/account')
               ? 'text-brand-crimson font-semibold'
               : 'text-brand-muted'
