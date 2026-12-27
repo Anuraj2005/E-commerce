@@ -206,6 +206,10 @@ export async function POST(req: NextRequest) {
       void Category;
 
       const resolvedItems = [];
+      const aggregatedDeductions = new Map<
+        string,
+        { productId: unknown; title: string; quantity: number }
+      >();
       let subtotal = 0;
 
       for (const reqItem of items) {
@@ -231,7 +235,12 @@ export async function POST(req: NextRequest) {
             { status: 400, headers: NO_STORE_HEADERS }
           );
         }
-        if (productDoc.stock < qty) {
+
+        const prodKey = String(productDoc._id);
+        const existingAgg = aggregatedDeductions.get(prodKey);
+        const cumulativeQty = (existingAgg?.quantity || 0) + qty;
+
+        if (productDoc.stock < cumulativeQty) {
           return NextResponse.json(
             {
               success: false,
@@ -243,6 +252,12 @@ export async function POST(req: NextRequest) {
             { status: 400, headers: NO_STORE_HEADERS }
           );
         }
+
+        aggregatedDeductions.set(prodKey, {
+          productId: productDoc._id,
+          title: productDoc.title,
+          quantity: cumulativeQty,
+        });
 
         const safeLineImage =
           sanitizeHttpsImageUrl(reqItem.image) || productDoc.images[0]?.url || '';
@@ -267,25 +282,49 @@ export async function POST(req: NextRequest) {
         });
       }
 
+      // Atomically decrement each unique product; roll back all prior deductions if any item fails
       const updatedProducts = [];
-      for (const entry of resolvedItems) {
+      const deductedEntries: { productId: unknown; quantity: number }[] = [];
+
+      const rollbackStockDeductions = async () => {
+        if (deductedEntries.length === 0) return;
+        const results = await Promise.allSettled(
+          deductedEntries.map((entry) =>
+            Product.findByIdAndUpdate(entry.productId, {
+              $inc: { stock: entry.quantity },
+            })
+          )
+        );
+        results.forEach((res, idx) => {
+          if (res.status === 'rejected') {
+            console.error(
+              `[Orders] Failed to roll back stock for product ${String(deductedEntries[idx].productId)}:`,
+              res.reason
+            );
+          }
+        });
+      };
+
+      for (const entry of Array.from(aggregatedDeductions.values())) {
         const decremented = await Product.findOneAndUpdate(
-          { _id: entry.productDoc._id, stock: { $gte: entry.orderLine.quantity } },
-          { $inc: { stock: -entry.orderLine.quantity } },
+          { _id: entry.productId, stock: { $gte: entry.quantity } },
+          { $inc: { stock: -entry.quantity } },
           { new: true }
         )
           .populate('category', 'name slug')
           .lean();
 
         if (!decremented) {
+          await rollbackStockDeductions();
           return NextResponse.json(
             {
               success: false,
-              message: `Stock changed while placing order for "${entry.productDoc.title}". Please try again.`,
+              message: `Stock changed while placing order for "${entry.title}". Please try again.`,
             },
             { status: 409, headers: NO_STORE_HEADERS }
           );
         }
+        deductedEntries.push({ productId: entry.productId, quantity: entry.quantity });
         updatedProducts.push(decremented);
       }
 
@@ -296,29 +335,35 @@ export async function POST(req: NextRequest) {
       const gstAmount = Math.round((taxableAmount * 0.12) / 1.12);
       const total = taxableAmount + shippingFee + giftWrapFee;
 
-      const createdOrder = await Order.create({
-        orderNumber: generateOrderNumber(),
-        user: auth.user._id || null,
-        customer: customerInfo,
-        shippingAddress: cleanShipping,
-        items: resolvedItems.map((e) => e.orderLine),
-        giftMessage: cleanGiftMessage,
-        addGiftCardUpsell: Boolean(addGiftCardUpsell),
-        couponCode: discount > 0 ? normalizedCoupon : null,
-        requestedDeliveryDate: cleanRequestedDate,
-        estimatedDeliveryWindow: cleanEstimatedWindow,
-        pricing: {
-          subtotal,
-          shippingFee,
-          giftWrapFee,
-          gstAmount,
-          discount,
-          total,
-        },
-        paymentMethod: safePaymentMethod,
-        paymentStatus: safePaymentMethod === 'MOCK_ONLINE' ? 'PAID' : 'PENDING',
-        fulfillmentStatus: 'RECEIVED',
-      });
+      let createdOrder;
+      try {
+        createdOrder = await Order.create({
+          orderNumber: generateOrderNumber(),
+          user: auth.user._id || null,
+          customer: customerInfo,
+          shippingAddress: cleanShipping,
+          items: resolvedItems.map((e) => e.orderLine),
+          giftMessage: cleanGiftMessage,
+          addGiftCardUpsell: Boolean(addGiftCardUpsell),
+          couponCode: discount > 0 ? normalizedCoupon : null,
+          requestedDeliveryDate: cleanRequestedDate,
+          estimatedDeliveryWindow: cleanEstimatedWindow,
+          pricing: {
+            subtotal,
+            shippingFee,
+            giftWrapFee,
+            gstAmount,
+            discount,
+            total,
+          },
+          paymentMethod: safePaymentMethod,
+          paymentStatus: safePaymentMethod === 'MOCK_ONLINE' ? 'PAID' : 'PENDING',
+          fulfillmentStatus: 'RECEIVED',
+        });
+      } catch (createErr) {
+        await rollbackStockDeductions();
+        throw createErr;
+      }
 
       if (auth.user._id) {
         await User.findByIdAndUpdate(auth.user._id, {
@@ -349,7 +394,7 @@ export async function POST(req: NextRequest) {
     devStore.init();
     let subtotal = 0;
     const orderItems = [];
-    const touchedProducts: { prodIdx: number; qty: number }[] = [];
+    const aggregatedMemQty = new Map<number, number>();
 
     for (const reqItem of items) {
       const qty = Math.min(50, Math.max(1, Math.floor(Number(reqItem.quantity) || 1)));
@@ -379,7 +424,8 @@ export async function POST(req: NextRequest) {
       }
 
       const prod = devStore.products[prodIdx];
-      if (prod.stock < qty) {
+      const cumulativeQty = (aggregatedMemQty.get(prodIdx) || 0) + qty;
+      if (prod.stock < cumulativeQty) {
         return NextResponse.json(
           {
             success: false,
@@ -392,8 +438,8 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      aggregatedMemQty.set(prodIdx, cumulativeQty);
       subtotal += prod.price * qty;
-      touchedProducts.push({ prodIdx, qty });
       orderItems.push({
         product: prod._id,
         title: prod.title,
@@ -410,7 +456,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const updatedMemProducts = touchedProducts.map(({ prodIdx, qty }) => {
+    const updatedMemProducts = Array.from(aggregatedMemQty.entries()).map(([prodIdx, qty]) => {
       devStore.products[prodIdx] = {
         ...devStore.products[prodIdx],
         stock: Math.max(0, devStore.products[prodIdx].stock - qty),
